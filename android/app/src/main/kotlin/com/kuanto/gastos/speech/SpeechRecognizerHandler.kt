@@ -1,6 +1,7 @@
 package com.kuanto.gastos.speech
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,7 +12,6 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
 
 /**
@@ -39,7 +39,7 @@ class SpeechRecognizerHandler(
      * Solicita a permissão RECORD_AUDIO em runtime, se necessário.
      * Retorna true se a permissão já estiver concedida.
      */
-    fun ensurePermission(activity: FlutterActivity): Boolean {
+    fun ensurePermission(activity: Activity): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
         return if (ContextCompat.checkSelfPermission(
                 context,
