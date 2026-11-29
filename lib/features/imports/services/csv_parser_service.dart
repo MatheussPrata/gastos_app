@@ -85,6 +85,27 @@ class CsvParserService {
     'saldo do dia',
   };
 
+  static const _ignoredDescriptionSubstrings = [
+    'caixinha',
+    'cofrinho',
+    'porquinho',
+    'dinheiro retirado',
+    'dinheiro guardado',
+    'guardar dinheiro',
+    'dinheiro reservado',
+    'retirado da reserva',
+    'retirada da reserva',
+    'retirado de reserva',
+    'retirada de reserva',
+    'adicionado a reserva',
+    'aplicacao em reserva',
+    'resgate de reserva',
+    'resgate da reserva',
+    'reserva mercado pago',
+    'resgate rdb',
+    'aplicacao rdb',
+  ];
+
   static StatementImportResult parse(Uint8List bytes, String fileName) {
     if (bytes.length > _maxSizeBytes) {
       return StatementImportResult(
@@ -207,8 +228,10 @@ class CsvParserService {
       }
 
       final rawDescription = _cleanDescription(descRaw);
+      final normalizedDescription = _normalizeHeader(rawDescription);
       if (rawDescription.isEmpty ||
-          _ignoredDescriptions.contains(_normalizeHeader(rawDescription))) {
+          _ignoredDescriptions.contains(normalizedDescription) ||
+          _ignoredDescriptionSubstrings.any(normalizedDescription.contains)) {
         if (balance != null) {
           previousBalance = balance;
         }

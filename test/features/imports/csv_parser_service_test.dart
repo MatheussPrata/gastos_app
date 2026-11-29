@@ -245,5 +245,26 @@ Data Lançamento;Data Movimento;Histórico;Descrição;Valor;Saldo
       expect(result.transactions[1].isExpense, isFalse);
       expect(result.transactions[1].rawDescription, 'Pix recebido Juliana');
     });
+
+    test('ignora movimentações internas de caixinhas, cofrinhos e reservas', () {
+      final csv = '''Data,Valor,Identificador,Descrição
+2026-11-10,250.00,id-1,Pix recebido Maria
+2026-11-11,300.00,id-2,Dinheiro retirado de Caixinha Viagem
+2026-11-12,-100.00,id-3,Guardar dinheiro no Cofrinho
+2026-11-13,50.00,id-4,Retirada da reserva
+2026-11-14,-40.00,id-5,Pix enviado Padaria'''
+          .replaceAll('\n', '\r\n');
+
+      final result = CsvParserService.parse(
+        Uint8List.fromList(utf8.encode(csv)),
+        'nubank_conta_caixinhas.csv',
+      );
+
+      expect(result.transactions.length, 2);
+      expect(result.transactions[0].amount, 250.0);
+      expect(result.transactions[0].isExpense, isFalse);
+      expect(result.transactions[1].amount, 40.0);
+      expect(result.transactions[1].isExpense, isTrue);
+    });
   });
 }

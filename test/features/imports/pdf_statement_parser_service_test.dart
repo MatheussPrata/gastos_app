@@ -506,5 +506,69 @@ BANCO C6 S.A.
       expect(result.transactions[1].isExpense, false);
       expect(result.transactions[1].date, DateTime(2026, 11, 3));
     });
+
+    test(
+      'classifica Pix recebido sem sinal como entrada e ignora caixinhas/reservas em PDF quebrado do Mercado Pago',
+      () {
+        const text = '''
+EXTRATO DE CONTA
+Período: 01-11-2026 a 30-11-2026
+Saldo inicial:
+R\$ 1.000,00
+DETALHE DOS MOVIMENTOS
+Data Descrição ID da operação Valor Saldo
+02-11-2026
+Transferência Pix recebida João Silva
+12345678901
+R\$ 250,00
+R\$ 1.250,00
+03-11-2026
+Transferência Pix enviada Padaria Central
+12345678902
+\u2212R\$ 45,50
+R\$ 1.204,50
+04-11-2026
+Dinheiro retirado de Caixinha Viagem
+12345678903
+R\$ 300,00
+R\$ 1.504,50
+05-11-2026
+Dinheiro guardado no Cofrinho
+12345678904
+-R\$ 100,00
+R\$ 1.404,50
+06-11-2026
+Retirado da reserva
+12345678905
+R\$ 50,00
+R\$ 1.454,50
+07-11-2026 Pix recebido Maria R\$ 120,00
+Mercado Pago Instituição de Pagamento Ltda.
+''';
+
+        final result = PdfStatementParserService.parseText(
+          text,
+          'extrato_mp_quebrado.pdf',
+        );
+
+        expect(result.detectedBank, 'Mercado Pago');
+        expect(result.transactions.length, 3);
+
+        // Pix recebido sem '+' -> ENTRADA (isExpense == false)
+        expect(result.transactions[0].amount, 250.0);
+        expect(result.transactions[0].isExpense, false);
+        expect(result.transactions[0].date, DateTime(2026, 11, 2));
+
+        // Pix enviado com sinal Unicode minus -> SAÍDA (isExpense == true)
+        expect(result.transactions[1].amount, 45.5);
+        expect(result.transactions[1].isExpense, true);
+        expect(result.transactions[1].date, DateTime(2026, 11, 3));
+
+        // Pix recebido em linha única sem '+' e sem saldo -> ENTRADA
+        expect(result.transactions[2].amount, 120.0);
+        expect(result.transactions[2].isExpense, false);
+        expect(result.transactions[2].date, DateTime(2026, 11, 7));
+      },
+    );
   });
 }

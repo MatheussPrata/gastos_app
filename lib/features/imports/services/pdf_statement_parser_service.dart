@@ -128,6 +128,25 @@ class PdfStatementParserService {
     'rendimento liquido',
     'valor total disp',
     'lis (limite',
+    // Movimentações internas (caixinhas, cofrinhos, reservas)
+    'caixinha',
+    'cofrinho',
+    'porquinho',
+    'dinheiro retirado',
+    'dinheiro guardado',
+    'guardar dinheiro',
+    'dinheiro reservado',
+    'retirado da reserva',
+    'retirada da reserva',
+    'retirado de reserva',
+    'retirada de reserva',
+    'adicionado a reserva',
+    'aplicacao em reserva',
+    'resgate de reserva',
+    'resgate da reserva',
+    'reserva mercado pago',
+    'resgate rdb',
+    'aplicacao rdb',
   ];
 
   /// Marcadores ignorados apenas quando o documento é identificado como
@@ -333,6 +352,19 @@ class PdfStatementParserService {
         continue;
       }
 
+      // Saldo inicial/anterior quebrado em 2 linhas pelo PdfTextExtractor:
+      // ex: "Saldo inicial:" na linha i e "R$ 1.500,00" na linha i+1.
+      if (_isBalanceLabelOnly(normalizedLine) &&
+          i + 1 < rawLines.length &&
+          _isStandaloneCurrencyLine(rawLines[i + 1])) {
+        final balance = _extractTrailingBalance(rawLines[i + 1]);
+        if (balance != null) {
+          context.lastKnownBalance = balance;
+        }
+        i += 2;
+        continue;
+      }
+
       // Linha começa com data explícita.
       if (_hasLineStartDate(line)) {
         if (_shouldIgnoreLine(normalizedLine, isCreditCardInvoice)) {
@@ -342,16 +374,26 @@ class PdfStatementParserService {
 
         final hasValue = _hasTrailingValue(line);
         if (hasValue) {
+          // Em extratos de conta, se a linha já tem 1 valor e a próxima linha
+          // for apenas o saldo isolado quebrado pelo extrator, anexa o saldo.
+          if (!isCreditCardInvoice &&
+              _extractCurrencyTokens(line).length == 1 &&
+              i + 1 < rawLines.length &&
+              _isStandaloneCurrencyLine(rawLines[i + 1])) {
+            parseAndAppend('$line ${rawLines[i + 1]}');
+            i += 2;
+            continue;
+          }
           parseAndAppend(line);
           i++;
           continue;
         }
 
-        // Agrupa até 4 linhas seguintes quebradas pelo extrator.
+        // Agrupa até 5 linhas seguintes quebradas pelo extrator.
         final combined = StringBuffer(line);
         var j = i + 1;
         var foundValue = false;
-        while (j < rawLines.length && j <= i + 4) {
+        while (j < rawLines.length && j <= i + 5) {
           final next = rawLines[j];
           if (_hasLineStartDate(next)) break;
           final normNext = _normalize(next);
@@ -367,6 +409,16 @@ class PdfStatementParserService {
           j++;
           if (_hasTrailingValue(next)) {
             foundValue = true;
+            // Em extratos de conta, se a linha seguinte for apenas o saldo
+            // isolado (ex: Valor numa linha, Saldo na linha seguinte), inclui.
+            if (!isCreditCardInvoice &&
+                j < rawLines.length &&
+                _isStandaloneCurrencyLine(rawLines[j])) {
+              combined
+                ..write(' ')
+                ..write(rawLines[j]);
+              j++;
+            }
             break;
           }
         }
@@ -503,20 +555,16 @@ class PdfStatementParserService {
       } else if (balanceToken != null && openingBalance != null) {
         // Inferência pelo saldo resultante.
         final newBalance = _parseBrlAmount(balanceToken.numeric);
-        if (newBalance != null) {
-          if (newBalance > openingBalance + 0.005) {
-            isExpense = false;
-          } else if (newBalance < openingBalance - 0.005) {
-            isExpense = true;
-          } else {
-            isExpense = true;
-          }
-          context.lastKnownBalance = newBalance;
+        if (newBalance != null &&
+            (newBalance - openingBalance).abs() > 0.005) {
+          isExpense = newBalance < openingBalance;
         } else {
-          isExpense = true;
+          isExpense = _inferExpenseFromDescription(normalizedDesc) ?? false;
         }
       } else {
-        isExpense = true;
+        // Sem sinal negativo explícito em extrato de conta: analisa a descrição
+        // e, na ausência de indício de saída, assume entrada (valor positivo).
+        isExpense = _inferExpenseFromDescription(normalizedDesc) ?? false;
       }
     }
 
@@ -760,7 +808,13 @@ class PdfStatementParserService {
   }
 
   static List<_CurrencyToken> _extractCurrencyTokens(String text) {
-    final matches = _currencyPattern.allMatches(text).toList();
+    // Normaliza sinais Unicode (minus U+2212, en-dash U+2013, em-dash U+2014)
+    // mantendo exatamente o mesmo comprimento de string para preservar índices.
+    final normalizedSigns = text
+        .replaceAll('\u2212', '-')
+        .replaceAll('\u2013', '-')
+        .replaceAll('\u2014', '-');
+    final matches = _currencyPattern.allMatches(normalizedSigns).toList();
     if (matches.isEmpty) return [];
 
     final tokens = <_CurrencyToken>[];
@@ -796,6 +850,90 @@ class PdfStatementParserService {
 
   static bool _isNegativeToken(_CurrencyToken token) {
     return token.isNegative;
+  }
+
+  /// Infere se uma transação de extrato de conta é saída (true) ou entrada
+  /// (false) a partir da descrição normalizada quando não há sinal explícito.
+  static bool? _inferExpenseFromDescription(String normalizedDesc) {
+    const incomeKeywords = [
+      'pix recebido',
+      'transferencia pix recebida',
+      'transferencia recebida',
+      'ted recebida',
+      'doc recebido',
+      'recebido',
+      'recebida',
+      'recebimento',
+      'deposito',
+      'salario',
+      'rendimento',
+      'estorno',
+      'reembolso',
+      'cashback',
+      'devolucao',
+      'credito em conta',
+      'liberacao de dinheiro',
+      'adicao de dinheiro',
+      'dinheiro recebido',
+      'venda',
+      'inss',
+      'dividendo',
+      'provento',
+    ];
+    for (final kw in incomeKeywords) {
+      if (normalizedDesc.contains(kw)) return false;
+    }
+
+    const expenseKeywords = [
+      'pix enviado',
+      'transferencia pix enviada',
+      'transferencia enviada',
+      'ted enviada',
+      'doc enviado',
+      'enviado',
+      'enviada',
+      'pagamento',
+      'pagto',
+      'compra',
+      'debito',
+      'saque',
+      'tarifa',
+      'taxa',
+      'iof',
+      'juros',
+      'multa',
+      'anuidade',
+      'boleto',
+      'fatura',
+      'recarga',
+      'envio de dinheiro',
+      'cobranca',
+    ];
+    for (final kw in expenseKeywords) {
+      if (normalizedDesc.contains(kw)) return true;
+    }
+
+    return null;
+  }
+
+  static bool _isBalanceLabelOnly(String normalizedLine) {
+    final cleaned = normalizedLine.replaceAll(':', '').trim();
+    return cleaned == 'saldo inicial' ||
+        cleaned == 'saldo anterior' ||
+        cleaned == 'saldo do dia' ||
+        cleaned == 'saldo disponivel inicial';
+  }
+
+  static bool _isStandaloneCurrencyLine(String line) {
+    final normalizedSigns = line
+        .trim()
+        .replaceAll('\u2212', '-')
+        .replaceAll('\u2013', '-')
+        .replaceAll('\u2014', '-');
+    return RegExp(
+      r'^[+-]?\s*(?:R\$\s*)?[+-]?(?:\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})\s*[DC+-]?$',
+      caseSensitive: false,
+    ).hasMatch(normalizedSigns);
   }
 
   // ---------------------------------------------------------------------------
