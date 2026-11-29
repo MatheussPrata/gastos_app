@@ -6,6 +6,7 @@ import 'package:gastos_app/core/api/dio_client.dart';
 import 'package:gastos_app/core/api/endpoints.dart';
 import 'package:gastos_app/core/router/app_router.dart';
 import 'package:gastos_app/core/theme/app_theme.dart';
+import 'package:gastos_app/features/auth/ui/widgets/app_lock_gate.dart';
 import 'package:gastos_app/features/home_widgets/services/home_widget_service.dart';
 import 'package:gastos_app/features/planning/services/notification_service.dart';
 import 'package:gastos_app/features/transactions/services/transaction_reminder_service.dart';
@@ -52,7 +53,7 @@ class GastosApp extends ConsumerWidget {
         );
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: textScaler),
-          child: child!,
+          child: AppLockGate(child: child!),
         );
       },
     );

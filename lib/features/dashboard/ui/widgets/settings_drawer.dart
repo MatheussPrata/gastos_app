@@ -6,6 +6,7 @@ import 'package:gastos_app/core/app_info.dart';
 import 'package:gastos_app/core/sync/sync_provider.dart';
 import 'package:gastos_app/core/theme/app_theme.dart';
 import 'package:gastos_app/features/auth/provider/auth_provider.dart';
+import 'package:gastos_app/features/auth/provider/biometric_provider.dart';
 import 'package:gastos_app/features/auth/repository/auth_repository.dart';
 import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
 import 'package:gastos_app/features/navigation/provider/navigation_provider.dart';
@@ -20,6 +21,7 @@ class SettingsDrawer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final bioState = ref.watch(biometricLockProvider);
 
     return Drawer(
       width: MediaQuery.of(context).size.width * 0.85,
@@ -315,6 +317,57 @@ class SettingsDrawer extends ConsumerWidget {
                     onTap: () => context.push(RouteNames.sharing),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Seção Segurança
+            const Text('Segurança',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Card(
+              child: SwitchListTile(
+                secondary: const Icon(Icons.fingerprint),
+                title: const Text('Bloqueio por biometria'),
+                subtitle: Text(
+                  !bioState.isLoading && !bioState.isAvailable
+                      ? 'Indisponível neste dispositivo'
+                      : bioState.isEnabled
+                          ? 'Exige biometria ou senha ao abrir o app'
+                          : 'Proteger o acesso com biometria ou senha',
+                ),
+                value: bioState.isEnabled,
+                onChanged: bioState.isLoading || bioState.isAuthenticating
+                    ? null
+                    : (newValue) async {
+                        final ok = await ref
+                            .read(biometricLockProvider.notifier)
+                            .setEnabled(newValue);
+                        if (!context.mounted) return;
+                        if (ok) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                newValue
+                                    ? 'Bloqueio por biometria ativado'
+                                    : 'Bloqueio por biometria desativado',
+                              ),
+                            ),
+                          );
+                        } else {
+                          final err = ref
+                              .read(biometricLockProvider)
+                              .errorMessage;
+                          if (err != null && err.isNotEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(err),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
+                      },
               ),
             ),
             const SizedBox(height: 16),
