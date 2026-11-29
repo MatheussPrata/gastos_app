@@ -169,5 +169,342 @@ R\$ 362,70
       expect(result.transactions[1].currentInstallment, 4);
       expect(result.transactions[1].totalInstallments, 12);
     });
+
+    test('parse extrato de CONTA Mercado Pago com saldo por transação', () {
+      const text = '''
+EXTRATO DE CONTA
+Período: 01-12-2025 a 31-12-2025
+Saldo inicial: R\$ 1.500,00
+Entradas: R\$ 3.450,00
+Saídas: R\$ -2.100,50
+Saldo final: R\$ 2.849,50
+DETALHE DOS MOVIMENTOS
+Data Descrição ID da operação Valor Saldo
+02-12-2025 Transferência Pix recebida - Maria 12345678901 + 1.200,00 2.700,00
+05-12-2025 Pagamento de contas - Energia 12345678902 - 250,50 2.449,50
+10-12-2025 Compra no cartão de débito - Supermercado 12345678903 R\$ -350,00 R\$ 2.099,50
+15-12-2025 Pagamento de fatura Cartão Mercado Pago 12345678904 -R\$ 500,00 R\$ 1.599,50
+Mercado Pago Instituição de Pagamento Ltda.
+''';
+
+      final result = PdfStatementParserService.parseText(
+        text,
+        'extrato_conta_mercado_pago_dez_2025.pdf',
+      );
+
+      expect(result.detectedBank, 'Mercado Pago');
+      expect(result.transactions.length, 4);
+
+      final amounts = result.transactions.map((t) => t.amount).toList();
+      expect(amounts, [1200.0, 250.5, 350.0, 500.0]);
+
+      final expenses = result.transactions.map((t) => t.isExpense).toList();
+      expect(expenses, [false, true, true, true]);
+
+      final dates = result.transactions.map((t) => t.date).toList();
+      expect(dates, [
+        DateTime(2025, 12, 2),
+        DateTime(2025, 12, 5),
+        DateTime(2025, 12, 10),
+        DateTime(2025, 12, 15),
+      ]);
+
+      for (final tx in result.transactions) {
+        expect(tx.paymentMethod, '');
+      }
+
+      expect(
+        result.transactions[0].description,
+        'Transferência Pix recebida Maria',
+      );
+      expect(
+        result.transactions[1].description,
+        'Pagamento de contas Energia',
+      );
+      expect(
+        result.transactions[2].description,
+        'Compra no cartão de débito Supermercado',
+      );
+      expect(
+        result.transactions[3].description,
+        'Pagamento de fatura Cartão Mercado Pago',
+      );
+    });
+
+    test('parse extrato de CONTA Nubank com blocos de data', () {
+      const text = '''
+Nu Pagamentos S.A.
+10 JANEIRO DE 2026
+Total de entradas + 3.500,00
+Salário / Transferência recebida 3.500,00
+Saldo do dia 2.212,50
+15 JANEIRO DE 2026
+Total de saídas - 1.200,00
+Transferência enviada pelo Pix 500,00
+CPF 123.456.789-00 Agência 0001 Conta 12345-6
+Pagamento de boleto - Conta de Luz 700,00
+Saldo do dia 2.212,50
+Nu Pagamentos S.A.
+''';
+
+      final result = PdfStatementParserService.parseText(
+        text,
+        'extrato_conta_nubank_jan_2026.pdf',
+      );
+
+      expect(result.detectedBank, 'Nubank');
+      expect(result.transactions.length, 3);
+
+      expect(result.transactions[0].amount, 3500.0);
+      expect(result.transactions[0].isExpense, false);
+      expect(result.transactions[0].date, DateTime(2026, 1, 10));
+
+      expect(result.transactions[1].amount, 500.0);
+      expect(result.transactions[1].isExpense, true);
+      expect(result.transactions[1].date, DateTime(2026, 1, 15));
+
+      expect(result.transactions[2].amount, 700.0);
+      expect(result.transactions[2].isExpense, true);
+      expect(result.transactions[2].date, DateTime(2026, 1, 15));
+    });
+
+    test('parse fatura de CARTÃO Nubank ignorando pagamento recebido', () {
+      const text = '''
+NUBANK S.A.
+Vencimento: 10 FEV 2026
+TRANSAÇÕES DE 05 JAN A 03 FEV
+01 JAN SUPERMERCADO EXTRA SP R\$ 250,00
+10 FEV UBER *UBER TRIP R\$ 27,90
+05 MAR PAGAMENTO RECEBIDO - R\$ 1.558,27
+''';
+
+      final result = PdfStatementParserService.parseText(
+        text,
+        'fatura_cartao_nubank_fev_2026.pdf',
+      );
+
+      expect(result.detectedBank, 'Nubank');
+      expect(result.transactions.length, 2);
+
+      for (final tx in result.transactions) {
+        expect(tx.isExpense, isTrue);
+        expect(tx.paymentMethod, PaymentMethods.creditCard);
+      }
+
+      expect(result.transactions[0].amount, 250.0);
+      expect(result.transactions[0].description, 'SUPERMERCADO EXTRA SP');
+      expect(result.transactions[0].date, DateTime(2026, 1, 1));
+
+      expect(result.transactions[1].amount, 27.9);
+      expect(result.transactions[1].description, 'UBER *UBER TRIP');
+      expect(result.transactions[1].date, DateTime(2026, 2, 10));
+    });
+
+    test('parse extrato de CONTA Banco Inter com saldo por transação', () {
+      const text = '''
+Instituição: Banco Inter
+2 de Janeiro de 2025
+Saldo do dia: R\$ 7.000,64
+Valor Saldo por transação
+Pix enviado: "Cp :18236120-Fulano" -R\$ 5.000,00 R\$ 7.000,64
+10 de Janeiro de 2025
+Saldo do dia: R\$ 6.650,64
+Pix recebido: "Empresa" R\$ 1.000,00 R\$ 6.800,64
+Pagamento -R\$ 150,00 R\$ 6.650,64
+''';
+
+      final result = PdfStatementParserService.parseText(
+        text,
+        'extrato_conta_inter_jan_2025.pdf',
+      );
+
+      expect(result.detectedBank, 'Inter');
+      expect(result.transactions.length, 3);
+
+      expect(result.transactions[0].amount, 5000.0);
+      expect(result.transactions[0].isExpense, true);
+      expect(result.transactions[0].date, DateTime(2025, 1, 2));
+
+      expect(result.transactions[1].amount, 1000.0);
+      expect(result.transactions[1].isExpense, false);
+      expect(result.transactions[1].date, DateTime(2025, 1, 10));
+
+      expect(result.transactions[2].amount, 150.0);
+      expect(result.transactions[2].isExpense, true);
+      expect(result.transactions[2].date, DateTime(2025, 1, 10));
+    });
+
+    test('parse extrato de CONTA e fatura de CARTÃO Itaú', () {
+      const accountText = '''
+BANCO ITAÚ S.A.
+SALDO ANTERIOR 1.500,20 C
+02/10 PIX - RECEBIDO - MARIA 350,00 C 1.850,20 C
+03/10 PAGAMENTO DE CONCESSIONARIA 120,40 D 1.729,80 C
+''';
+
+      final accountResult = PdfStatementParserService.parseText(
+        accountText,
+        'extrato_conta_itau_out_2026.pdf',
+      );
+
+      expect(accountResult.detectedBank, 'Itaú');
+      expect(accountResult.transactions.length, 2);
+
+      expect(accountResult.transactions[0].amount, 350.0);
+      expect(accountResult.transactions[0].isExpense, false);
+      expect(accountResult.transactions[0].date, DateTime(2026, 10, 2));
+
+      expect(accountResult.transactions[1].amount, 120.4);
+      expect(accountResult.transactions[1].isExpense, true);
+      expect(accountResult.transactions[1].date, DateTime(2026, 10, 3));
+
+      const invoiceText = '''
+ITAÚ UNIBANCO S.A.
+FATURA DE CARTÃO DE CRÉDITO
+VENCIMENTO: 15/11/2026
+LANÇAMENTOS NACIONAIS
+12/10 SUPERMERCADO EXTRA SA 250,40
+''';
+
+      final invoiceResult = PdfStatementParserService.parseText(
+        invoiceText,
+        'fatura_cartao_itau_nov_2026.pdf',
+      );
+
+      expect(invoiceResult.detectedBank, 'Itaú');
+      expect(invoiceResult.transactions.length, 1);
+      expect(invoiceResult.transactions.first.amount, 250.4);
+      expect(invoiceResult.transactions.first.isExpense, true);
+      expect(invoiceResult.transactions.first.paymentMethod, PaymentMethods.creditCard);
+      expect(invoiceResult.transactions.first.date, DateTime(2026, 10, 12));
+    });
+
+    test('parse extrato de CONTA Bradesco inferindo débito/crédito pelo saldo', () {
+      const text = '''
+Bradesco
+Extrato de Conta Corrente
+01/10/2026 SALDO ANTERIOR 2.300,00
+02/10/2026 DEPOSITO DINHEIRO 10 2.300,00 4.600,00
+03/10/2026 PAGAMENTO LUZ 00231 150,00 4.450,00
+''';
+
+      final result = PdfStatementParserService.parseText(
+        text,
+        'extrato_conta_bradesco_out_2026.pdf',
+      );
+
+      expect(result.detectedBank, 'Bradesco');
+      expect(result.transactions.length, 2);
+
+      expect(result.transactions[0].amount, 2300.0);
+      expect(result.transactions[0].isExpense, false);
+      expect(result.transactions[0].date, DateTime(2026, 10, 2));
+
+      expect(result.transactions[1].amount, 150.0);
+      expect(result.transactions[1].isExpense, true);
+      expect(result.transactions[1].date, DateTime(2026, 10, 3));
+    });
+
+    test('parse extrato de CONTA Santander', () {
+      const text = '''
+Santander
+31/12/2025 SALDO ANTERIOR 11.593,11
+02/01/2026 PAGAMENTO BOLETO 003211 -340,30 11.252,81
+02/01/2026 PIX RECEBIDO MARIA 000000 1.200,00 12.452,81
+''';
+
+      final result = PdfStatementParserService.parseText(
+        text,
+        'extrato_conta_santander_jan_2026.pdf',
+      );
+
+      expect(result.detectedBank, 'Santander');
+      expect(result.transactions.length, 2);
+
+      expect(result.transactions[0].amount, 340.3);
+      expect(result.transactions[0].isExpense, true);
+      expect(result.transactions[0].date, DateTime(2026, 1, 2));
+
+      expect(result.transactions[1].amount, 1200.0);
+      expect(result.transactions[1].isExpense, false);
+      expect(result.transactions[1].date, DateTime(2026, 1, 2));
+    });
+
+    test('parse extrato de CONTA Banco do Brasil importando pagto cartão como despesa', () {
+      const text = '''
+BANCO DO BRASIL S.A.
+03/11/2026 Saldo Anterior 3.415,00 C
+04/11/2026 Inss 874126 2.045,96 C
+10/11/2026 Pagto cartao de credito 753229 875,75 D
+Saldo 5.854,32 C
+''';
+
+      final result = PdfStatementParserService.parseText(
+        text,
+        'extrato_conta_bb_nov_2026.pdf',
+      );
+
+      expect(result.detectedBank, 'Banco do Brasil');
+      expect(result.transactions.length, 2);
+
+      expect(result.transactions[0].amount, 2045.96);
+      expect(result.transactions[0].isExpense, false);
+      expect(result.transactions[0].date, DateTime(2026, 11, 4));
+
+      expect(result.transactions[1].amount, 875.75);
+      expect(result.transactions[1].isExpense, true);
+      expect(result.transactions[1].paymentMethod, '');
+      expect(result.transactions[1].date, DateTime(2026, 11, 10));
+    });
+
+    test('parse extrato de CONTA Caixa Econômica Federal', () {
+      const text = '''
+CAIXA ECONOMICA FEDERAL
+01/11/2026 SALDO ANTERIOR 1.250,30 C
+05/11/2026 PIX RECEBIDO MARIA 000321 450,00 C
+10/11/2026 COMPRA CARTAO SUPERMERCADO 887711 189,45 D
+''';
+
+      final result = PdfStatementParserService.parseText(
+        text,
+        'extrato_conta_caixa_nov_2026.pdf',
+      );
+
+      expect(result.detectedBank, 'Caixa');
+      expect(result.transactions.length, 2);
+
+      expect(result.transactions[0].amount, 450.0);
+      expect(result.transactions[0].isExpense, false);
+      expect(result.transactions[0].date, DateTime(2026, 11, 5));
+
+      expect(result.transactions[1].amount, 189.45);
+      expect(result.transactions[1].isExpense, true);
+      expect(result.transactions[1].date, DateTime(2026, 11, 10));
+    });
+
+    test('parse extrato de CONTA C6 Bank', () {
+      const text = '''
+BANCO C6 S.A.
+31/10/2026 SALDO DISPONÍVEL INICIAL 21.057,47
+03/11/2026 TRANSF ENVIADA PIX 000000 50,00 D
+03/11/2026 PIX RECEBIDO JULIANA 000000 1.500,00 C
+''';
+
+      final result = PdfStatementParserService.parseText(
+        text,
+        'extrato_conta_c6_nov_2026.pdf',
+      );
+
+      expect(result.detectedBank, 'C6 Bank');
+      expect(result.transactions.length, 2);
+
+      expect(result.transactions[0].amount, 50.0);
+      expect(result.transactions[0].isExpense, true);
+      expect(result.transactions[0].date, DateTime(2026, 11, 3));
+
+      expect(result.transactions[1].amount, 1500.0);
+      expect(result.transactions[1].isExpense, false);
+      expect(result.transactions[1].date, DateTime(2026, 11, 3));
+    });
   });
 }

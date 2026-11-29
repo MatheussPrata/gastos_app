@@ -3,15 +3,87 @@ import 'dart:typed_data';
 
 import 'package:gastos_app/features/imports/models/import_models.dart';
 import 'package:gastos_app/features/imports/services/installment_description_parser.dart';
+import 'package:gastos_app/features/transactions/models/transaction_models.dart';
 
 /// Pure-Dart CSV statement parser supporting common Brazilian banks.
 ///
 /// Auto-detects delimiter, encoding and layout. Supports both BRL and USD
-/// number formats and the date formats dd/MM/yyyy and yyyy-MM-dd.
+/// number formats and several date formats used by Brazilian banks and
+/// international exports.
 class CsvParserService {
   CsvParserService._();
 
   static const _maxSizeBytes = 10 * 1024 * 1024; // 10 MB
+
+  // Header / data detection window.
+  static const _delimiterScanLines = 20;
+  static const _headerScanLines = 15;
+  static const _bankScanLines = 10;
+
+  // Column candidate keywords (already normalized).
+  static const _dateColumns = [
+    'data',
+    'date',
+    'data lancamento',
+    'data movimento',
+    'data transacao',
+    'data da transacao',
+    'dt',
+    'data compra',
+    'release date',
+    'data de liberacao',
+    'data criacao',
+  ];
+
+  static const _descriptionColumns = [
+    'descricao',
+    'description',
+    'title',
+    'estabelecimento',
+    'lancamento',
+    'nome',
+    'detalhe',
+    'historico',
+    'memo',
+    'transaction type',
+    'tipo de operacao',
+    'source id',
+  ];
+
+  static const _amountColumns = [
+    'valor',
+    'amount',
+    'valor liquido',
+    'transaction net amount',
+    'net credit amount',
+    'valor transacao',
+    'valor da transacao',
+    'valordevedor',
+    'valor r',
+    'valor us',
+  ];
+
+  static const _typeColumns = [
+    'tipo',
+    'type',
+    'entrada saida',
+    'natureza',
+    'dc',
+  ];
+
+  static const _balanceColumns = [
+    'saldo',
+    'balance',
+    'partial balance',
+  ];
+
+  static const _ignoredDescriptions = {
+    'initial balance',
+    'saldo anterior',
+    'saldo inicial',
+    'saldo final',
+    'saldo do dia',
+  };
 
   static StatementImportResult parse(Uint8List bytes, String fileName) {
     if (bytes.length > _maxSizeBytes) {
@@ -48,26 +120,33 @@ class CsvParserService {
       );
     }
 
-    final detectedBank = _detectBank(rows);
-    final header = rows.first.map((c) => c.trim().toLowerCase()).toList();
-    final dataRows = rows.skip(1).toList();
+    final headerIndex = _findHeaderIndex(rows);
+    final header = rows[headerIndex]
+        .map(_normalizeHeader)
+        .toList(growable: false);
+    final dataRows = rows.skip(headerIndex + 1).toList(growable: false);
 
-    final dateIndex = _findColumnIndex(header, [
-      'data', 'date', 'data transação', 'data da transacao',
-      'data da transação', 'dt', 'data compra',
-    ]);
-    final descIndex = _findColumnIndex(header, [
-      'descricao', 'descrição', 'description', 'estabelecimento',
-      'lancamento', 'lançamento', 'nome', 'detalhe', 'historico',
-      'histórico', 'memo',
-    ]);
-    final amountIndex = _findColumnIndex(header, [
-      'valor', 'amount', 'valor transação', 'valor da transacao',
-      'valor da transação', r'valor (R$)', r'valor(us$)', r'valor (us$)',
-    ]);
-    final typeIndex = _findColumnIndex(header, [
-      'tipo', 'type', 'entrada/saida', 'entrada/saída', 'natureza',
-    ]);
+    if (dataRows.isEmpty) {
+      return StatementImportResult(
+        fileName: fileName,
+        fileType: 'csv',
+        warnings: const ['Arquivo CSV não contém dados suficientes.'],
+      );
+    }
+
+    final detectedBank = _detectBank(rows, fileName);
+    final isCreditCardInvoice = _isCreditCardInvoice(header, fileName, rows);
+    // Fatura Nubank exportada pelo app (date/category/title/amount) usa valores
+    // positivos para despesas e negativos para créditos/pagamentos.
+    final invoicePositiveIsExpense = isCreditCardInvoice &&
+        _findExactColumnIndex(header, 'category') != null &&
+        _findExactColumnIndex(header, 'title') != null;
+
+    final dateIndex = _findColumnIndex(header, _dateColumns);
+    final descIndex = _findColumnIndex(header, _descriptionColumns);
+    final amountIndex = _findColumnIndex(header, _amountColumns);
+    final typeIndex = _findColumnIndex(header, _typeColumns);
+    final balanceIndex = _findColumnIndex(header, _balanceColumns);
 
     if (dateIndex == null || descIndex == null || amountIndex == null) {
       return StatementImportResult(
@@ -80,15 +159,20 @@ class CsvParserService {
       );
     }
 
+    // Banco Inter export uses both "Histórico" and "Descrição"; combine them.
+    final historyIndex = _findExactColumnIndex(header, 'historico');
+    final descriptionPrimaryIndex = _findExactColumnIndex(header, 'descricao');
+
     final transactions = <ImportedTransaction>[];
     final warnings = <String>[];
+    double? previousBalance;
 
     for (var i = 0; i < dataRows.length; i++) {
       final row = dataRows[i];
       if (row.length <= amountIndex) continue;
 
       final dateRaw = _safeGet(row, dateIndex);
-      final descRaw = _safeGet(row, descIndex);
+      var descRaw = _safeGet(row, descIndex);
       final amountRaw = _safeGet(row, amountIndex);
       final typeRaw = typeIndex != null ? _safeGet(row, typeIndex) : null;
 
@@ -96,23 +180,52 @@ class CsvParserService {
 
       final date = _parseDate(dateRaw);
       if (date == null) {
-        warnings.add('Linha ${i + 2}: data inválida "$dateRaw".');
+        warnings.add('Linha ${i + headerIndex + 2}: data inválida "$dateRaw".');
         continue;
       }
 
       final amount = _parseAmount(amountRaw);
       if (amount == null) {
-        warnings.add('Linha ${i + 2}: valor inválido "$amountRaw".');
+        warnings.add(
+          'Linha ${i + headerIndex + 2}: valor inválido "$amountRaw".',
+        );
         continue;
+      }
+
+      final balanceRaw = balanceIndex != null ? _safeGet(row, balanceIndex) : null;
+      final balance = balanceRaw != null && balanceRaw.isNotEmpty
+          ? _parseAmount(balanceRaw)
+          : null;
+
+      // Combine Inter-style historic + description when both exist and differ.
+      if (historyIndex != null &&
+          descriptionPrimaryIndex != null &&
+          historyIndex != descriptionPrimaryIndex) {
+        final historic = _safeGet(row, historyIndex);
+        final primary = _safeGet(row, descriptionPrimaryIndex);
+        descRaw = _combineHistoryDescription(historic, primary);
       }
 
       final rawDescription = _cleanDescription(descRaw);
-      if (rawDescription.isEmpty) {
-        warnings.add('Linha ${i + 2}: descrição vazia.');
+      if (rawDescription.isEmpty ||
+          _ignoredDescriptions.contains(_normalizeHeader(rawDescription))) {
+        if (balance != null) {
+          previousBalance = balance;
+        }
         continue;
       }
 
-      final isExpense = _isExpenseFromType(typeRaw, amount);
+      final isExpense = _isExpenseFromType(
+        typeRaw,
+        amount,
+        isCreditCardInvoice: isCreditCardInvoice,
+        invoicePositiveIsExpense: invoicePositiveIsExpense,
+        previousBalance: previousBalance,
+        currentBalance: balance,
+      );
+      if (balance != null) {
+        previousBalance = balance;
+      }
       final absAmount = amount.abs();
 
       final installment = InstallmentDescriptionParser.parse(rawDescription);
@@ -127,6 +240,9 @@ class CsvParserService {
         currentInstallment: installment.currentInstallment,
         totalInstallments: installment.totalInstallments,
         expandInstallments: installment.hasInstallment,
+        paymentMethod: isCreditCardInvoice
+            ? PaymentMethods.creditCard
+            : '',
       ));
     }
 
@@ -151,6 +267,11 @@ class CsvParserService {
     return content.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
   }
 
+  /// Detects the delimiter by scanning the first [_delimiterScanLines] lines.
+  ///
+  /// This avoids being misled by metadata rows at the top that may contain
+  /// commas in free text, because data rows usually repeat the delimiter many
+  /// more times than a single header/title line.
   static String _detectDelimiter(List<String> lines) {
     final candidates = <String, int>{
       ';': 0,
@@ -158,7 +279,7 @@ class CsvParserService {
       '\t': 0,
     };
 
-    for (final line in lines.take(10)) {
+    for (final line in lines.take(_delimiterScanLines)) {
       for (final entry in candidates.entries) {
         candidates[entry.key] = entry.value + line.split(entry.key).length - 1;
       }
@@ -201,31 +322,73 @@ class CsvParserService {
     return result;
   }
 
-  static String? _detectBank(List<List<String>> rows) {
-    final sample = rows.take(5).map((r) => r.join(' ')).join(' ').toUpperCase();
-
-    if (sample.contains('NUBANK')) return 'Nubank';
-    if (sample.contains('BANCO INTER') || sample.contains('INTER MEDIUM')) {
-      return 'Inter';
+  /// Searches the first [_headerScanLines] non-empty rows for the best header
+  /// candidate: the first row that contains at least a date column, an amount
+  /// column and a description/type column.
+  static int _findHeaderIndex(List<List<String>> rows) {
+    for (var i = 0; i < rows.length && i < _headerScanLines; i++) {
+      final header = rows[i].map(_normalizeHeader).toList();
+      if (_findColumnIndex(header, _dateColumns) != null &&
+          _findColumnIndex(header, _amountColumns) != null &&
+          (_findColumnIndex(header, _descriptionColumns) != null ||
+              _findColumnIndex(header, _typeColumns) != null)) {
+        return i;
+      }
     }
+    return 0;
+  }
+
+  static String _joinRow(List<String> row) => row.join(' ');
+
+  static String? _detectBank(List<List<String>> rows, String fileName) {
+    final sampleLines = <String>[fileName];
+    sampleLines.addAll(
+      rows.take(_bankScanLines).map(_joinRow),
+    );
+    final sample = sampleLines
+        .join(' ')
+        .replaceAll('_', ' ')
+        .replaceAll('-', ' ')
+        .toUpperCase();
+
+    // Ordered to give more specific names priority over generic ones.
+    if (sample.contains('MERCADO PAGO')) return 'Mercado Pago';
+    if (sample.contains('NUBANK')) return 'Nubank';
+    if (sample.contains('BANCO INTER') ||
+        sample.contains('INTER MEDIUM') ||
+        sample.contains('INTER')) return 'Inter';
     if (sample.contains('ITAÚ') || sample.contains('ITAU')) return 'Itaú';
     if (sample.contains('BRADESCO')) return 'Bradesco';
     if (sample.contains('SANTANDER')) return 'Santander';
     if (sample.contains('BANCO DO BRASIL')) return 'Banco do Brasil';
+    if (sample.contains('CAIXA')) return 'Caixa';
+    if (sample.contains('C6')) return 'C6 Bank';
+    if (sample.contains('PICPAY')) return 'PicPay';
+    if (sample.contains('PAGBANK') || sample.contains('PAGSEGURO')) {
+      return 'PagBank';
+    }
+    if (sample.contains('BTG')) return 'BTG';
+    if (sample.contains('XP')) return 'XP';
 
     return null;
   }
 
   static int? _findColumnIndex(List<String> header, List<String> candidates) {
     for (final candidate in candidates) {
-      final normalizedCandidate = _normalizeHeader(candidate);
       for (var i = 0; i < header.length; i++) {
-        final normalizedHeader = _normalizeHeader(header[i]);
-        if (normalizedHeader == normalizedCandidate ||
-            normalizedHeader.contains(normalizedCandidate)) {
+        final normalizedHeader = header[i];
+        if (normalizedHeader == candidate ||
+            normalizedHeader.contains(candidate)) {
           return i;
         }
       }
+    }
+    return null;
+  }
+
+  static int? _findExactColumnIndex(List<String> header, String candidate) {
+    for (var i = 0; i < header.length; i++) {
+      if (header[i] == candidate) return i;
     }
     return null;
   }
@@ -273,31 +436,62 @@ class CsvParserService {
 
   static DateTime? _parseDate(String raw) {
     final normalized = raw.trim();
+    if (normalized.isEmpty) return null;
 
-    // dd/MM/yyyy
-    final brMatch = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{4})$').firstMatch(normalized);
+    // dd/MM/yyyy or dd/MM/yyyy HH:mm(:ss)?
+    final brMatch = RegExp(
+      r'^(\d{1,2})/(\d{1,2})/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$',
+    ).firstMatch(normalized);
     if (brMatch != null) {
       final day = int.tryParse(brMatch.group(1)!);
       final month = int.tryParse(brMatch.group(2)!);
       final year = int.tryParse(brMatch.group(3)!);
+      final hour = int.tryParse(brMatch.group(4) ?? '0') ?? 0;
+      final minute = int.tryParse(brMatch.group(5) ?? '0') ?? 0;
+      final second = int.tryParse(brMatch.group(6) ?? '0') ?? 0;
       if (day != null && month != null && year != null) {
         try {
-          return DateTime(year, month, day);
+          return DateTime(year, month, day, hour, minute, second);
         } catch (_) {
           return null;
         }
       }
     }
 
-    // yyyy-MM-dd
-    final isoMatch = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$').firstMatch(normalized);
+    // dd-MM-yyyy or dd-MM-yyyy HH:mm(:ss)? (Mercado Pago)
+    final mpMatch = RegExp(
+      r'^(\d{1,2})-(\d{1,2})-(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$',
+    ).firstMatch(normalized);
+    if (mpMatch != null) {
+      final day = int.tryParse(mpMatch.group(1)!);
+      final month = int.tryParse(mpMatch.group(2)!);
+      final year = int.tryParse(mpMatch.group(3)!);
+      final hour = int.tryParse(mpMatch.group(4) ?? '0') ?? 0;
+      final minute = int.tryParse(mpMatch.group(5) ?? '0') ?? 0;
+      final second = int.tryParse(mpMatch.group(6) ?? '0') ?? 0;
+      if (day != null && month != null && year != null) {
+        try {
+          return DateTime(year, month, day, hour, minute, second);
+        } catch (_) {
+          return null;
+        }
+      }
+    }
+
+    // ISO 8601: yyyy-MM-dd or yyyy-MM-ddTHH:mm:ss... or yyyy-MM-dd HH:mm:ss
+    final isoMatch = RegExp(
+      r'^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$',
+    ).firstMatch(normalized);
     if (isoMatch != null) {
       final year = int.tryParse(isoMatch.group(1)!);
       final month = int.tryParse(isoMatch.group(2)!);
       final day = int.tryParse(isoMatch.group(3)!);
+      final hour = int.tryParse(isoMatch.group(4) ?? '0') ?? 0;
+      final minute = int.tryParse(isoMatch.group(5) ?? '0') ?? 0;
+      final second = int.tryParse(isoMatch.group(6) ?? '0') ?? 0;
       if (year != null && month != null && day != null) {
         try {
-          return DateTime(year, month, day);
+          return DateTime(year, month, day, hour, minute, second);
         } catch (_) {
           return null;
         }
@@ -311,7 +505,7 @@ class CsvParserService {
     var value = raw.trim().toUpperCase();
     if (value.isEmpty) return null;
 
-    // Remove currency symbols.
+    // Remove currency symbols and surrounding whitespace.
     value = value.replaceAll(RegExp(r'R\$|\$'), '').trim();
 
     // BRL: thousand separator is dot, decimal is comma.
@@ -342,9 +536,40 @@ class CsvParserService {
     return double.tryParse(value);
   }
 
-  static bool _isExpenseFromType(String? type, double signedAmount) {
+  static bool _isExpenseFromType(
+    String? type,
+    double signedAmount, {
+    required bool isCreditCardInvoice,
+    required bool invoicePositiveIsExpense,
+    double? previousBalance,
+    double? currentBalance,
+  }) {
     if (type != null && type.isNotEmpty) {
-      final upper = type.toUpperCase();
+      final upper = type.trim().toUpperCase();
+      final debitTerms = {
+        'D',
+        'DEB',
+        'DEBITO',
+        'DÉBITO',
+        'SAIDA',
+        'SAÍDA',
+        'DEBIT',
+        'PAGAMENTO',
+        'DESPESA',
+      };
+      final creditTerms = {
+        'C',
+        'CRED',
+        'CREDITO',
+        'CRÉDITO',
+        'ENTRADA',
+        'CREDIT',
+        'RECEITA',
+      };
+      if (debitTerms.contains(upper)) return true;
+      if (creditTerms.contains(upper)) return false;
+
+      // Fallback for compound values such as "Débito automático".
       if (upper.contains('SAIDA') ||
           upper.contains('SAÍDA') ||
           upper.contains('DEBIT') ||
@@ -360,7 +585,53 @@ class CsvParserService {
         return false;
       }
     }
+
+    // If the amount is unsigned/non-negative and a balance column is present,
+    // infer expense vs income from balance movement.
+    if (signedAmount >= 0 &&
+        previousBalance != null &&
+        currentBalance != null) {
+      return currentBalance < previousBalance;
+    }
+
+    // Fatura Nubank exportada pelo app (date/category/title/amount) usa
+    // valores positivos para despesas e negativos para créditos/pagamentos.
+    if (invoicePositiveIsExpense) {
+      return signedAmount >= 0;
+    }
+
     return signedAmount < 0;
+  }
+
+  static bool _isCreditCardInvoice(
+    List<String> header,
+    String fileName,
+    List<List<String>> rows,
+  ) {
+    // Header-based detection: date + title + amount (Nubank invoice layout).
+    final hasDate = _findColumnIndex(header, _dateColumns) != null;
+    final hasTitle = _findExactColumnIndex(header, 'title') != null;
+    final hasAmount = _findColumnIndex(header, _amountColumns) != null;
+    if (hasDate && hasTitle && hasAmount) return true;
+
+    // Filename / sample based detection.
+    final sample =
+        '$fileName ${rows.take(_bankScanLines).map(_joinRow).join(' ')}'
+            .toLowerCase();
+    final invoiceMarkers = ['fatura', 'cartao', 'cartão', 'credit'];
+    return invoiceMarkers.any(sample.contains);
+  }
+
+  static String _combineHistoryDescription(String historic, String description) {
+    final h = historic.trim();
+    final d = description.trim();
+    if (h.isEmpty) return d;
+    if (d.isEmpty) return h;
+    if (d.toUpperCase().contains(h.toUpperCase()) ||
+        h.toUpperCase().contains(d.toUpperCase())) {
+      return d;
+    }
+    return '$h - $d';
   }
 
   static String _cleanDescription(String value) {
