@@ -239,4 +239,95 @@ void main() {
       expect(result!.paymentMethod, PaymentMethods.debitCard);
     });
   });
+
+  group('parseSharedReceipt', () {
+    test('Pix enviado - Nubank (multi-linha)', () {
+      final result = parser.parseSharedReceipt(
+        subject: 'Comprovante de transferência Pix - Nubank',
+        text: 'Valor: R\$ 125,50\nDestinatário: Padaria Central\nData: 28/11/2026',
+      );
+      expect(result, isNotNull);
+      expect(result!.bankName, 'Nubank');
+      expect(result.amount, 125.5);
+      expect(result.isExpense, isTrue);
+      expect(result.paymentMethod, PaymentMethods.pix);
+      expect(result.description, 'Padaria Central');
+      expect(result.transactionDate, DateTime(2026, 11, 28));
+    });
+
+    test('Pix enviado - frase curta', () {
+      final result = parser.parseSharedReceipt(
+        text: 'Você fez um Pix de R\$ 80,00 para João Silva',
+      );
+      expect(result, isNotNull);
+      expect(result!.amount, 80.0);
+      expect(result.isExpense, isTrue);
+      expect(result.paymentMethod, PaymentMethods.pix);
+      expect(result.description, 'João Silva');
+    });
+
+    test('Pix recebido', () {
+      final result = parser.parseSharedReceipt(
+        text: 'Pix recebido no valor de R\$ 500,00 de Maria Souza',
+      );
+      expect(result, isNotNull);
+      expect(result!.amount, 500.0);
+      expect(result.isExpense, isFalse);
+      expect(result.paymentMethod, PaymentMethods.pix);
+      expect(result.description, 'Pix - Maria Souza');
+    });
+
+    test('Pagamento de boleto', () {
+      final result = parser.parseSharedReceipt(
+        text: 'Pagamento de boleto R\$ 210,00 - Copel Energia',
+      );
+      expect(result, isNotNull);
+      expect(result!.amount, 210.0);
+      expect(result.isExpense, isTrue);
+      expect(result.paymentMethod, PaymentMethods.boleto);
+      expect(result.description, 'Copel Energia');
+    });
+
+    test('Compra no cartão Nubank', () {
+      final result = parser.parseSharedReceipt(
+        subject: 'Compra aprovada no cartão Nubank',
+        text: 'Compra aprovada no cartão Nubank R\$ 45,90 em Supermercado Muffato',
+      );
+      expect(result, isNotNull);
+      expect(result!.bankName, 'Nubank');
+      expect(result.amount, 45.9);
+      expect(result.isExpense, isTrue);
+      expect(result.paymentMethod, PaymentMethods.creditCard);
+      expect(result.description, 'Supermercado Muffato');
+    });
+
+    test('texto genérico com valor retorna rascunho', () {
+      final result = parser.parseSharedReceipt(
+        text: 'Transferência de R\$ 33,00 para Conta Corrente',
+      );
+      expect(result, isNotNull);
+      expect(result!.amount, 33.0);
+      expect(result.isExpense, isTrue);
+      expect(result.description, 'Conta Corrente');
+    });
+
+    test('apenas imagem/PDF sem valor retorna rascunho amount 0', () {
+      final result = parser.parseSharedReceipt(
+        subject: 'comprovante.pdf',
+        fileName: 'comprovante.pdf',
+        mimeType: 'application/pdf',
+      );
+      expect(result, isNotNull);
+      expect(result!.amount, 0.0);
+      expect(result.isExpense, isTrue);
+      expect(result.description, 'comprovante');
+    });
+
+    test('ignora promocional compartilhado', () {
+      final result = parser.parseSharedReceipt(
+        text: 'Sua fatura de R\$ 1.500,00 fechou. Parcele sua fatura!',
+      );
+      expect(result, isNull);
+    });
+  });
 }

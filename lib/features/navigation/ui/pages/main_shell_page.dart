@@ -8,7 +8,9 @@ import 'package:gastos_app/core/notifications/notification_permission_service.da
 import 'package:gastos_app/core/notifications/notification_permissions_provider.dart';
 import 'package:gastos_app/core/router/app_router.dart';
 import 'package:gastos_app/core/sync/sync_provider.dart';
+import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
 import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
+import 'package:gastos_app/features/capture_notifications/services/share_capture_channel_service.dart';
 import 'package:gastos_app/features/credit_cards/ui/pages/credit_cards_page.dart';
 import 'package:gastos_app/features/dashboard/ui/pages/dashboard_page.dart';
 import 'package:gastos_app/features/home_widgets/models/home_widget_models.dart';
@@ -77,25 +79,30 @@ class _LazyIndexedStackState extends State<_LazyIndexedStack> {
 
 class _MainShellPageState extends ConsumerState<MainShellPage> {
   StreamSubscription<WidgetLaunchAction>? _widgetActionSub;
+  StreamSubscription<SharedContentPayload>? _sharedContentSub;
 
   @override
   void initState() {
     super.initState();
     _widgetActionSub =
         HomeWidgetService.instance.actions.listen(_handleWidgetAction);
+    _listenSharedContent();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_consumeInitialWidgetAction());
       // Deixa a UI ler o banco local primeiro (offline-first).
-      // As notificacoes e o sync rodam logo depois, sem competir com o 1o frame.
+      // O sync roda logo depois, sem competir com o 1o frame.
       Future<void>.delayed(const Duration(milliseconds: 900), () {
         if (mounted) _initializeNotificationsAndSync();
       });
+      // Consome eventual comprovante compartilhado no cold start.
+      unawaited(_consumeInitialSharedContent());
     });
   }
 
   @override
   void dispose() {
     unawaited(_widgetActionSub?.cancel());
+    unawaited(_sharedContentSub?.cancel());
     super.dispose();
   }
 
@@ -180,9 +187,6 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
       await TransactionReminderService.instance
           .syncAllFromDatabase(db.AppDatabase());
 
-      // Sincroniza capturas bancárias de forma não-bloqueante (Android only).
-      unawaited(_syncBankCaptures());
-
       if (mounted) {
         final now = DateTime.now();
         for (final scope in BudgetScope.values) {
@@ -234,14 +238,86 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
     }
   }
 
-  Future<void> _syncBankCaptures() async {
+  void _listenSharedContent() {
     try {
-      final service = ref.read(bankNotificationChannelServiceProvider);
-      final enabled = await service.isCaptureEnabled();
-      if (!enabled) return;
-      await syncPendingBankNotifications(ref);
+      final service = ref.read(shareCaptureChannelServiceProvider);
+      _sharedContentSub = service.onSharedContent.listen(
+        _handleSharedContent,
+        onError: (_) {},
+      );
     } catch (_) {
-      // Falha silenciosa: o usuário pode sincronizar manualmente.
+      // Fallback silencioso fora do Android/emuladores sem plugin.
+    }
+  }
+
+  Future<void> _consumeInitialSharedContent() async {
+    try {
+      final capture = await consumeInitialSharedContent(ref);
+      if (capture == null || !mounted) return;
+      _routeAfterSharedCapture(capture);
+    } catch (_) {
+      // Falha silenciosa: o usuário pode colar o comprovante manualmente.
+    }
+  }
+
+  void _handleSharedContent(SharedContentPayload payload) {
+    if (!mounted) return;
+    _ingestAndRoute(
+      subject: payload.subject,
+      text: payload.bestText,
+      fileName: payload.fileName,
+      mimeType: payload.mimeType,
+    );
+  }
+
+  Future<void> _ingestAndRoute({
+    String? subject,
+    String? text,
+    String? fileName,
+    String? mimeType,
+  }) async {
+    try {
+      final capture = await ingestSharedContent(
+        ref,
+        subject: subject,
+        text: text,
+        fileName: fileName,
+        mimeType: mimeType,
+      );
+      if (capture == null || !mounted) return;
+      _routeAfterSharedCapture(capture);
+    } catch (_) {}
+  }
+
+  void _routeAfterSharedCapture(CapturedTransaction capture) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (capture.amount > 0) {
+      context.push(RouteNames.captureReview);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Comprovante recebido: ${capture.description}',
+          ),
+        ),
+      );
+    } else {
+      // Imagem/PDF sem valor detectável: abre formulário para completar.
+      context.push(
+        RouteNames.transactionForm,
+        extra: {
+          'isEditing': false,
+          'isExpense': capture.isExpense,
+          'capturedTransaction': capture,
+        },
+      );
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Comprovante recebido. Informe o valor para continuar.',
+          ),
+        ),
+      );
     }
   }
 

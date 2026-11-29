@@ -4,16 +4,16 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
 import com.kuanto.gastos.speech.SpeechRecognizerHandler
 import com.kuanto.gastos.widgets.ChartWidgetProvider
 import com.kuanto.gastos.widgets.MonthlySummaryWidgetProvider
 import com.kuanto.gastos.widgets.QuickAddWidgetProvider
 import com.kuanto.gastos.widgets.UpcomingBillsWidgetProvider
 import com.kuanto.gastos.widgets.WidgetPrefs
-import com.kuanto.gastos.notifications.BankNotificationStore
-import com.kuanto.gastos.notifications.BankNotificationService
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -29,18 +29,22 @@ class MainActivity : FlutterActivity() {
     private var speechHandler: SpeechRecognizerHandler? = null
     private var pendingSpeechResult: Map<String, Any?>? = null
 
-    private var bankMethodChannel: MethodChannel? = null
-    private var bankEventChannel: EventChannel? = null
-    private var bankEventSink: EventChannel.EventSink? = null
+    private var shareMethodChannel: MethodChannel? = null
+    private var pendingSharedPayload: Map<String, Any?>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         captureWidgetIntent(intent)
+        captureShareIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (isShareIntent(intent)) {
+            handleShareIntent(intent)
+            return
+        }
         val action = extractWidgetAction(intent) ?: return
         val channel = widgetChannel
         if (channel != null) {
@@ -179,7 +183,7 @@ class MainActivity : FlutterActivity() {
         }
 
         setupSpeechChannel(flutterEngine)
-        setupBankChannel(flutterEngine)
+        setupShareIntentChannel(flutterEngine)
     }
 
     private fun setupSpeechChannel(flutterEngine: FlutterEngine) {
@@ -249,88 +253,30 @@ class MainActivity : FlutterActivity() {
         })
     }
 
-    private fun setupBankChannel(flutterEngine: FlutterEngine) {
+    private fun setupShareIntentChannel(flutterEngine: FlutterEngine) {
         val methodChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "com.kuanto.gastos/bank_notifications",
+            "com.kuanto.gastos/share_intent",
         )
-        bankMethodChannel = methodChannel
+        shareMethodChannel = methodChannel
 
         methodChannel.setMethodCallHandler { call, result ->
             when (call.method) {
-                "isNotificationAccessEnabled" -> {
-                    val enabled = isNotificationAccessEnabled()
-                    result.success(enabled)
-                }
-
-                "openNotificationAccessSettings" -> {
-                    try {
-                        val intent = Intent(
-                            android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS,
-                        )
-                        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                        startActivity(intent)
-                        result.success(true)
-                    } catch (e: Exception) {
-                        result.error("OPEN_SETTINGS_ERROR", e.message, null)
-                    }
-                }
-
-                "isCaptureEnabled" -> {
-                    result.success(BankNotificationStore.isEnabled(applicationContext))
-                }
-
-                "setCaptureEnabled" -> {
-                    val enabled = call.argument<Boolean>("enabled") ?: false
-                    BankNotificationStore.setEnabled(applicationContext, enabled)
-                    result.success(true)
-                }
-
-                "drainPendingNotifications" -> {
-                    val items = BankNotificationStore.drain(applicationContext)
-                    result.success(items)
+                "consumeInitialSharedContent" -> {
+                    val payload = pendingSharedPayload
+                    pendingSharedPayload = null
+                    result.success(payload)
                 }
 
                 else -> result.notImplemented()
             }
         }
-
-        val eventChannel = EventChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            "com.kuanto.gastos/bank_notifications_events",
-        )
-        bankEventChannel = eventChannel
-        eventChannel.setStreamHandler(object : EventChannel.StreamHandler {
-            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
-                bankEventSink = events
-                BankNotificationService.liveCallback = { payload ->
-                    runOnUiThread {
-                        bankEventSink?.success(payload)
-                    }
-                }
-            }
-
-            override fun onCancel(arguments: Any?) {
-                bankEventSink = null
-                BankNotificationService.liveCallback = null
-            }
-        })
     }
 
     override fun onDestroy() {
         speechHandler?.cancel()
-        BankNotificationService.liveCallback = null
-        bankEventSink = null
         speechEventSink = null
         super.onDestroy()
-    }
-
-    private fun isNotificationAccessEnabled(): Boolean {
-        val enabledListeners = android.provider.Settings.Secure.getString(
-            contentResolver,
-            "enabled_notification_listeners",
-        ) ?: return false
-        return enabledListeners.contains(packageName)
     }
 
     private fun captureWidgetIntent(intent: Intent?) {
@@ -346,5 +292,67 @@ class MainActivity : FlutterActivity() {
             "chartType" to intent.getStringExtra(WidgetPrefs.EXTRA_CHART_TYPE),
             "period" to intent.getStringExtra(WidgetPrefs.EXTRA_PERIOD),
         )
+    }
+
+    private fun isShareIntent(intent: Intent?): Boolean {
+        return intent != null && intent.action == Intent.ACTION_SEND
+    }
+
+    private fun captureShareIntent(intent: Intent?) {
+        if (!isShareIntent(intent)) return
+        pendingSharedPayload = extractSharedPayload(intent!!)
+    }
+
+    private fun handleShareIntent(intent: Intent) {
+        val payload = extractSharedPayload(intent)
+        val channel = shareMethodChannel
+        if (channel != null) {
+            channel.invokeMethod("onSharedContent", payload)
+        } else {
+            pendingSharedPayload = payload
+        }
+    }
+
+    private fun extractSharedPayload(intent: Intent): Map<String, Any?> {
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: ""
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: ""
+        val mimeType = intent.type ?: "text/plain"
+        val streamUri = extractStreamUri(intent)
+        val fileName = streamUri?.let { resolveDisplayName(it) } ?: ""
+        return mapOf(
+            "subject" to subject,
+            "text" to text,
+            "mimeType" to mimeType,
+            "fileName" to fileName,
+        )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractStreamUri(intent: Intent): Uri? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun resolveDisplayName(uri: Uri): String? {
+        return try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (idx >= 0) cursor.getString(idx) else null
+                    } else {
+                        null
+                    }
+                }
+        } catch (_: Exception) {
+            null
+        }
     }
 }

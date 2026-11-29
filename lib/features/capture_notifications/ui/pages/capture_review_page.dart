@@ -16,40 +16,32 @@ class CaptureReviewPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final capturesAsync = ref.watch(pendingCapturesProvider);
-    final enabledAsync = ref.watch(bankCaptureEnabledProvider);
-    final accessAsync = ref.watch(bankNotificationAccessProvider);
-
-    final enabled = enabledAsync.valueOrNull ?? false;
-    final accessGranted = accessAsync.valueOrNull ?? false;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Capturas pendentes'),
+        title: const Text('Comprovantes compartilhados'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.sync),
-            tooltip: 'Sincronizar agora',
-            onPressed: () => _sync(context, ref),
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Atualizar lista',
+            onPressed: () => _refresh(ref),
           ),
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => _sync(context, ref),
+        onRefresh: () async => _refresh(ref),
         child: capturesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('Erro ao carregar: $e')),
           data: (captures) {
-            if (!enabled || !accessGranted) {
-              return _buildOnboarding(context, ref, enabled, accessGranted);
-            }
-            if (captures.isEmpty) {
-              return _buildEmpty(context);
-            }
             return ListView.builder(
               padding: const EdgeInsets.all(16),
-              itemCount: captures.length,
+              itemCount: captures.length + 1,
               itemBuilder: (context, index) {
-                final capture = captures[index];
+                if (index == 0) {
+                  return _buildInstructionsCard(context, ref);
+                }
+                final capture = captures[index - 1];
                 return _CaptureCard(
                   capture: capture,
                   onConfirm: () => _confirm(context, ref, capture),
@@ -64,18 +56,9 @@ class CaptureReviewPage extends ConsumerWidget {
     );
   }
 
-  Future<void> _sync(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final inserted = await syncPendingBankNotifications(ref);
-    messenger.showSnackBar(
-      SnackBar(
-          content: Text(
-          inserted == 0
-              ? 'Nenhuma nova captura encontrada'
-              : '$inserted ${inserted == 1 ? 'captura' : 'capturas'} importada${inserted == 1 ? '' : 's'}',
-        ),
-      ),
-    );
+  void _refresh(WidgetRef ref) {
+    ref.invalidate(pendingCapturesProvider);
+    ref.invalidate(pendingCapturesCountProvider);
   }
 
   Future<void> _confirm(
@@ -90,7 +73,7 @@ class CaptureReviewPage extends ConsumerWidget {
       capture: capture,
       userId: userId,
     );
-    if (transaction != null) {
+    if (transaction != null && context.mounted) {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -114,8 +97,7 @@ class CaptureReviewPage extends ConsumerWidget {
         'capturedTransaction': capture,
       },
     );
-    ref.invalidate(pendingCapturesProvider);
-    ref.invalidate(pendingCapturesCountProvider);
+    _refresh(ref);
   }
 
   Future<void> _discard(
@@ -126,8 +108,8 @@ class CaptureReviewPage extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Descartar captura?'),
-        content: Text('"${capture.description}" não será importada.'),
+        title: const Text('Descartar comprovante?'),
+        content: Text('"${capture.description}" não será importado.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -145,113 +127,105 @@ class CaptureReviewPage extends ConsumerWidget {
     }
   }
 
-  Widget _buildEmpty(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.check_circle_outline,
-                        size: 64, color: AppColors.income),
-                    SizedBox(height: 16),
-                    Text(
-                      'Nenhuma captura pendente',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Quando uma notificação bancária chegar, ela aparecerá aqui para revisão.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  ],
+  Widget _buildInstructionsCard(BuildContext context, WidgetRef ref) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.share_outlined, color: AppColors.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Como usar',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'No app do seu banco, toque em Compartilhar comprovante → Kuanto. '
+              'O app cria um rascunho automático para você confirmar com 1 toque.',
+              style: TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _showPasteDialog(context, ref),
+                icon: const Icon(Icons.content_paste),
+                label: const Text('Colar comprovante'),
               ),
             ),
-          ),
-        );
-      },
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _buildOnboarding(
-    BuildContext context,
-    WidgetRef ref,
-    bool enabled,
-    bool accessGranted,
-  ) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.notifications_active_outlined,
-                    size: 64,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Captura inteligente de notificações',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'O Kuanto pode ler automaticamente as notificações dos seus apps bancários e criar rascunhos de transações para você confirmar.\n\n'
-                    '100% local e opcional: seus dados financeiros nunca saem do aparelho.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                  const SizedBox(height: 24),
-                  if (!enabled)
-                    FilledButton.icon(
-                      onPressed: () => ref
-                          .read(bankCaptureEnabledProvider.notifier)
-                          .setEnabled(true),
-                      icon: const Icon(Icons.toggle_on),
-                      label: const Text('Ativar captura bancária'),
-                    )
-                  else if (!accessGranted)
-                    FilledButton.icon(
-                      onPressed: () async {
-                        await ref
-                            .read(bankNotificationAccessProvider.notifier)
-                            .openSettings();
-                        await Future.delayed(const Duration(seconds: 1));
-                        await ref
-                            .read(bankNotificationAccessProvider.notifier)
-                            .refresh();
-                      },
-                      icon: const Icon(Icons.settings),
-                      label: const Text('Conceder acesso às notificações'),
-                    )
-                  else
-                    const Text('Captura ativa e permissão concedida.'),
-                ],
-              ),
-            ),
+  Future<void> _showPasteDialog(BuildContext context, WidgetRef ref) async {
+    final controller = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Colar comprovante'),
+        content: TextField(
+          controller: controller,
+          maxLines: 6,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            hintText:
+                'Cole aqui o texto do comprovante, Pix ou transferência...',
+            border: OutlineInputBorder(),
           ),
-        );
-      },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Criar rascunho'),
+          ),
+        ],
+      ),
     );
+
+    if (confirmed != true || !context.mounted) return;
+
+    final text = controller.text.trim();
+    if (text.isEmpty) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = await ingestSharedContent(ref, text: text);
+
+    if (!context.mounted) return;
+    if (saved != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            saved.amount > 0
+                ? 'Rascunho criado: ${saved.description}'
+                : 'Rascunho criado. Informe o valor para continuar.',
+          ),
+        ),
+      );
+    } else {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível identificar dados no comprovante.'),
+        ),
+      );
+    }
   }
 }
 
@@ -274,6 +248,7 @@ class _CaptureCard extends StatelessWidget {
     final paymentLabel = capture.paymentMethod?.isNotEmpty == true
         ? capture.paymentMethod!
         : 'Método não identificado';
+    final hasValue = capture.amount > 0;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -302,14 +277,16 @@ class _CaptureCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  CurrencyFormatter.formatWithSign(
-                    capture.amount,
-                    isExpense: capture.isExpense,
-                  ),
+                  hasValue
+                      ? CurrencyFormatter.formatWithSign(
+                          capture.amount,
+                          isExpense: capture.isExpense,
+                        )
+                      : 'Valor não identificado',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: color,
+                    color: hasValue ? color : Colors.grey,
                   ),
                 ),
               ],
@@ -342,9 +319,9 @@ class _CaptureCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: onConfirm,
-                    icon: const Icon(Icons.check, size: 18),
-                    label: const Text('Confirmar'),
+                    onPressed: hasValue ? onConfirm : onEdit,
+                    icon: Icon(hasValue ? Icons.check : Icons.edit, size: 18),
+                    label: Text(hasValue ? 'Confirmar' : 'Completar'),
                   ),
                 ),
                 const SizedBox(width: 8),

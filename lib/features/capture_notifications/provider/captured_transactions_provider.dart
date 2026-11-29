@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
 import 'package:gastos_app/features/capture_notifications/repository/captured_transactions_repository.dart';
-import 'package:gastos_app/features/capture_notifications/services/bank_notification_channel_service.dart';
 import 'package:gastos_app/features/capture_notifications/services/bank_notification_parser.dart';
+import 'package:gastos_app/features/capture_notifications/services/share_capture_channel_service.dart';
 import 'package:gastos_app/features/categories/repository/categories_repository.dart';
 import 'package:gastos_app/features/imports/services/category_suggestion_service.dart';
 import 'package:gastos_app/features/transactions/models/transaction_models.dart';
@@ -17,9 +17,9 @@ export 'package:gastos_app/features/capture_notifications/repository/captured_tr
 
 // ---------------------------------------------------------------- providers
 
-final bankNotificationChannelServiceProvider =
-    Provider<BankNotificationChannelService>((ref) {
-  return BankNotificationChannelService();
+final shareCaptureChannelServiceProvider =
+    Provider<ShareCaptureChannelService>((ref) {
+  return ShareCaptureChannelService();
 });
 
 final capturedTransactionsRepositoryProvider =
@@ -30,76 +30,6 @@ final capturedTransactionsRepositoryProvider =
 final bankNotificationParserProvider = Provider<BankNotificationParser>((ref) {
   return const BankNotificationParser();
 });
-
-/// Estado atual do opt-in de captura bancária.
-final bankCaptureEnabledProvider = StateNotifierProvider<
-    BankCaptureEnabledNotifier, AsyncValue<bool>>((ref) {
-  final service = ref.watch(bankNotificationChannelServiceProvider);
-  return BankCaptureEnabledNotifier(service);
-});
-
-class BankCaptureEnabledNotifier extends StateNotifier<AsyncValue<bool>> {
-  BankCaptureEnabledNotifier(this._service)
-      : super(const AsyncValue.loading()) {
-    _load();
-  }
-
-  final BankNotificationChannelService _service;
-
-  Future<void> _load() async {
-    try {
-      final enabled = await _service.isCaptureEnabled();
-      state = AsyncValue.data(enabled);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
-  }
-
-  Future<void> setEnabled(bool enabled) async {
-    try {
-      state = const AsyncValue.loading();
-      await _service.setCaptureEnabled(enabled);
-      state = AsyncValue.data(enabled);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
-  }
-}
-
-/// Estado atual da permissão de acesso às notificações.
-final bankNotificationAccessProvider = StateNotifierProvider<
-    BankNotificationAccessNotifier, AsyncValue<bool>>((ref) {
-  final service = ref.watch(bankNotificationChannelServiceProvider);
-  return BankNotificationAccessNotifier(service);
-});
-
-class BankNotificationAccessNotifier extends StateNotifier<AsyncValue<bool>> {
-  BankNotificationAccessNotifier(this._service)
-      : super(const AsyncValue.loading()) {
-    _load();
-  }
-
-  final BankNotificationChannelService _service;
-
-  Future<void> _load() async {
-    try {
-      final enabled = await _service.isNotificationAccessEnabled();
-      state = AsyncValue.data(enabled);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
-  }
-
-  Future<void> refresh() => _load();
-
-  Future<bool> openSettings() async {
-    try {
-      return await _service.openNotificationAccessSettings();
-    } catch (_) {
-      return false;
-    }
-  }
-}
 
 /// Stream de rascunhos pendentes.
 final pendingCapturesProvider = StreamProvider<List<CapturedTransaction>>((ref) {
@@ -115,17 +45,49 @@ final pendingCapturesCountProvider = StreamProvider<int>((ref) {
 
 // ---------------------------------------------------------------- actions
 
-/// Sincroniza notificações nativas com o Drift de forma segura.
-Future<int> syncPendingBankNotifications(WidgetRef ref) async {
-  final service = ref.read(bankNotificationChannelServiceProvider);
-  final repository = ref.read(capturedTransactionsRepositoryProvider);
+/// Consome o conteúdo compartilhado recebido em cold start e, se contiver
+/// valor ou arquivo, insere como rascunho.
+Future<CapturedTransaction?> consumeInitialSharedContent(WidgetRef ref) async {
+  final service = ref.read(shareCaptureChannelServiceProvider);
+  final payload = await service.consumeInitialSharedContent();
+  if (payload == null) return null;
+  return ingestSharedContent(
+    ref,
+    subject: payload.subject,
+    text: payload.bestText,
+    fileName: payload.fileName,
+    mimeType: payload.mimeType,
+  );
+}
+
+/// Faz o parse de um comprovante compartilhado (texto, imagem ou PDF) e
+/// insere na fila de rascunhos, respeitando deduplicação por fingerprint.
+/// Retorna o item criado ou null se nada puder ser extraído.
+Future<CapturedTransaction?> ingestSharedContent(
+  WidgetRef ref, {
+  String? subject,
+  String? text,
+  String? fileName,
+  String? mimeType,
+}) async {
   final parser = ref.read(bankNotificationParserProvider);
-  final inserted = await service.syncFromNative(repository, parser);
-  if (inserted > 0) {
+  final repository = ref.read(capturedTransactionsRepositoryProvider);
+
+  final parsed = parser.parseSharedReceipt(
+    subject: subject,
+    text: text,
+    fileName: fileName,
+    mimeType: mimeType,
+    capturedAt: DateTime.now(),
+  );
+  if (parsed == null) return null;
+
+  final saved = await repository.insertIfNew(parsed);
+  if (saved != null) {
     ref.invalidate(pendingCapturesProvider);
     ref.invalidate(pendingCapturesCountProvider);
   }
-  return inserted;
+  return saved;
 }
 
 /// Confirma um rascunho em 1 toque, criando uma [Transaction] real.

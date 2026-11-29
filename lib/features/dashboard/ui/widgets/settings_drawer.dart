@@ -201,25 +201,12 @@ class SettingsDrawer extends ConsumerWidget {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Card(
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.notifications_active_outlined),
-                    title: const Text('Notificações bancárias (Android)'),
-                    subtitle: const Text(
-                      'Criar rascunhos a partir de notificações bancárias',
-                    ),
-                    trailing: _CaptureToggle(),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.fact_check_outlined),
-                    title: const Text('Capturas pendentes'),
-                    subtitle: const Text('Revisar e confirmar rascunhos'),
-                    trailing: _PendingCapturesBadge(),
-                    onTap: () => context.push(RouteNames.captureReview),
-                  ),
-                ],
+              child: ListTile(
+                leading: const Icon(Icons.fact_check_outlined),
+                title: const Text('Comprovantes compartilhados'),
+                subtitle: const Text('Revisar e confirmar rascunhos'),
+                trailing: _PendingCapturesBadge(),
+                onTap: () => context.push(RouteNames.captureReview),
               ),
             ),
             const SizedBox(height: 16),
@@ -412,27 +399,6 @@ class SettingsDrawer extends ConsumerWidget {
         SnackBar(content: Text(error), backgroundColor: Colors.red),
       );
     }
-  }
-}
-
-class _CaptureToggle extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final enabledAsync = ref.watch(bankCaptureEnabledProvider);
-    return enabledAsync.when(
-      loading: () => const SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      ),
-      error: (_, __) => const Icon(Icons.error_outline, color: Colors.red),
-      data: (enabled) => Switch(
-        value: enabled,
-        onChanged: (value) => ref
-            .read(bankCaptureEnabledProvider.notifier)
-            .setEnabled(value),
-      ),
-    );
   }
 }
 

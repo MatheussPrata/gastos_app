@@ -6,8 +6,8 @@ import 'package:gastos_app/features/auth/repository/auth_repository.dart';
 import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
 import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
 import 'package:gastos_app/features/capture_notifications/repository/captured_transactions_repository.dart';
-import 'package:gastos_app/features/capture_notifications/services/bank_notification_channel_service.dart';
 import 'package:gastos_app/features/capture_notifications/services/bank_notification_parser.dart';
+import 'package:gastos_app/features/capture_notifications/services/share_capture_channel_service.dart';
 import 'package:gastos_app/features/capture_notifications/ui/pages/capture_review_page.dart';
 import 'package:gastos_app/features/categories/repository/categories_repository.dart';
 import 'package:gastos_app/features/transactions/models/transaction_models.dart';
@@ -17,8 +17,8 @@ import 'package:mocktail/mocktail.dart';
 class _MockCapturedTransactionsRepository extends Mock
     implements CapturedTransactionsRepository {}
 
-class _MockBankNotificationChannelService extends Mock
-    implements BankNotificationChannelService {}
+class _MockShareCaptureChannelService extends Mock
+    implements ShareCaptureChannelService {}
 
 class _MockTransactionsRepository extends Mock
     implements TransactionsRepository {}
@@ -42,6 +42,22 @@ void main() {
         updatedAt: DateTime(2026, 1, 1),
       ),
     );
+    registerFallbackValue(
+      CapturedTransaction(
+        id: '',
+        source: 'share',
+        packageName: '',
+        bankName: '',
+        amount: 0,
+        description: '',
+        isExpense: true,
+        capturedAt: DateTime(2026, 1, 1),
+        transactionDate: DateTime(2026, 1, 1),
+        rawTitle: '',
+        rawText: '',
+        fingerprint: '',
+      ),
+    );
   });
 
   final user = User(
@@ -54,8 +70,8 @@ void main() {
 
   final capture = CapturedTransaction(
     id: 'cap-1',
-    source: 'notification',
-    packageName: 'com.nu.production',
+    source: 'share',
+    packageName: '',
     bankName: 'Nubank',
     amount: 45.9,
     description: 'Padaria Central',
@@ -63,35 +79,39 @@ void main() {
     paymentMethod: PaymentMethods.creditCard,
     capturedAt: DateTime(2026, 11, 29),
     transactionDate: DateTime(2026, 11, 29),
-    rawTitle: 'Compra aprovada',
+    rawTitle: 'Comprovante de transferência Pix',
     rawText: 'Compra de R\$ 45,90',
     fingerprint: 'fp-1',
   );
 
   late _MockCapturedTransactionsRepository capturedRepo;
-  late _MockBankNotificationChannelService channelService;
+  late _MockShareCaptureChannelService channelService;
   late _MockTransactionsRepository txRepo;
   late _MockCategoriesRepository categoriesRepo;
   late _MockAuthRepository authRepo;
 
   setUp(() {
     capturedRepo = _MockCapturedTransactionsRepository();
-    channelService = _MockBankNotificationChannelService();
+    channelService = _MockShareCaptureChannelService();
     txRepo = _MockTransactionsRepository();
     categoriesRepo = _MockCategoriesRepository();
     authRepo = _MockAuthRepository();
 
-    when(channelService.isCaptureEnabled).thenAnswer((_) async => true);
-    when(channelService.isNotificationAccessEnabled)
-        .thenAnswer((_) async => true);
-    when(channelService.drainPendingNotifications)
-        .thenAnswer((_) async => []);
+    when(() => channelService.onSharedContent).thenAnswer(
+      (_) => const Stream<SharedContentPayload>.empty(),
+    );
+    when(channelService.consumeInitialSharedContent).thenAnswer(
+      (_) async => null,
+    );
 
     when(capturedRepo.watchPending).thenAnswer(
       (_) => Stream.value([capture]),
     );
     when(capturedRepo.watchPendingCount).thenAnswer(
       (_) => Stream.value(1),
+    );
+    when(() => capturedRepo.insertIfNew(any())).thenAnswer(
+      (invocation) async => invocation.positionalArguments.first as CapturedTransaction,
     );
     when(() => capturedRepo.markConfirmed(any()))
         .thenAnswer((_) async {});
@@ -118,8 +138,7 @@ void main() {
         overrides: [
           capturedTransactionsRepositoryProvider
               .overrideWithValue(capturedRepo),
-          bankNotificationChannelServiceProvider
-              .overrideWithValue(channelService),
+          shareCaptureChannelServiceProvider.overrideWithValue(channelService),
           bankNotificationParserProvider.overrideWithValue(
             const BankNotificationParser(),
           ),
@@ -136,9 +155,10 @@ void main() {
   }
 
   group('CaptureReviewPage', () {
-    testWidgets('lista captura pendente', (tester) async {
+    testWidgets('lista comprovante pendente', (tester) async {
       await pumpPage(tester);
 
+      expect(find.text('Comprovantes compartilhados'), findsOneWidget);
       expect(find.text('Padaria Central'), findsOneWidget);
       expect(find.text('Nubank'), findsOneWidget);
       expect(find.text('Confirmar'), findsOneWidget);
@@ -156,17 +176,57 @@ void main() {
       verify(() => capturedRepo.markConfirmed('cap-1')).called(1);
     });
 
-    testWidgets('descarta captura após confirmação', (tester) async {
+    testWidgets('descarta comprovante após confirmação', (tester) async {
       await pumpPage(tester);
 
       await tester.tap(find.byIcon(Icons.delete_outline));
       await tester.pumpAndSettle();
 
-      expect(find.text('Descartar captura?'), findsOneWidget);
+      expect(find.text('Descartar comprovante?'), findsOneWidget);
       await tester.tap(find.widgetWithText(ElevatedButton, 'Descartar'));
       await tester.pumpAndSettle();
 
       verify(() => capturedRepo.markDiscarded('cap-1')).called(1);
+    });
+
+    testWidgets('colar comprovante cria rascunho', (tester) async {
+      await pumpPage(tester);
+
+      await tester.tap(find.text('Colar comprovante'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      final pasted =
+          'Comprovante de transferência Pix\nValor: R\$ 125,50\nDestinatário: Padaria Central';
+      await tester.enterText(find.byType(TextField), pasted);
+      await tester.pump();
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Criar rascunho'));
+      await tester.pumpAndSettle();
+
+      verify(() => capturedRepo.insertIfNew(any(that: isA<CapturedTransaction>())))
+          .called(1);
+      expect(find.text('Rascunho criado: Padaria Central'), findsOneWidget);
+    });
+
+    testWidgets('colar texto sem valor mostra aviso', (tester) async {
+      await pumpPage(tester);
+
+      await tester.tap(find.text('Colar comprovante'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Apenas um texto qualquer');
+      await tester.pump();
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Criar rascunho'));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => capturedRepo.insertIfNew(any()));
+      expect(
+        find.text('Não foi possível identificar dados no comprovante.'),
+        findsOneWidget,
+      );
     });
   });
 }

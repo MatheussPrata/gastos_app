@@ -34,9 +34,9 @@
 
 ## 2. Agilidade no Dia a Dia (Retenção)
 
-- [x] **6. Captura automática de gastos por Notificações Bancárias (Android)**
+- [x] **6. Captura automática de gastos por Comprovante Compartilhado (Android)**
   - **Impacto:** Muito Alto | **Esforço:** Médio–Alto
-  - **Descrição:** Usar `NotificationListenerService` no Android (100% local, opcional e com opt-in) para ler notificações de Pix/cartão (Nubank, Inter, Itaú, Bradesco, etc.) e criar um rascunho de lançamento pronto para confirmação com 1 toque.
+  - **Descrição:** Receber comprovantes bancários via menu "Compartilhar" do Android (ACTION_SEND) — suporta texto, imagem e PDF. Parser local extrai valor, descrição, data e forma de pagamento (Pix, cartão, boleto, transferência) e cria um rascunho de lançamento pronto para confirmação com 1 toque.
 
 - [x] **7. Importação de extrato OFX / CSV bancário e fatura de cartão**
   - **Impacto:** Alto | **Esforço:** Médio

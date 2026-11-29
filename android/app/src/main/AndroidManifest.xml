@@ -46,6 +46,22 @@
                     android:host="app"
                     android:pathPrefix="/reset-password"/>
             </intent-filter>
+            <!-- Recebe compartilhamento de comprovantes de outros apps (ACTION_SEND). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
         </activity>
 
         <!-- Configuracao do widget de grafico -->
@@ -125,17 +141,6 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
-
-        <!-- Serviço de captura de notificações bancárias (opt-in, 100% local). -->
-        <service
-            android:name=".notifications.BankNotificationService"
-            android:label="Kuanto - Captura Bancária"
-            android:exported="true"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
 
         <!-- Liga o roteamento de deep links do Flutter (go_router). -->
         <meta-data
