@@ -61,6 +61,7 @@ class DashboardPage extends ConsumerWidget {
         snapshot != null && snapshot.monthKey == monthKeyOf(selectedMonth)
             ? snapshot.transactions
             : null;
+    final transactions = transactionsAsync.valueOrNull ?? cachedSnapshot;
 
     ref.listen<AsyncValue<List<Transaction>>>(monthTransactionsProvider,
         (previous, next) {
@@ -101,26 +102,37 @@ class DashboardPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildMonthSelector(context, ref, selectedMonth),
-          const Deferred(child: _NotificationBanner()),
-          _buildSummary(
+      body: CustomScrollView(
+        key: const PageStorageKey<String>('dashboard-scroll'),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildMonthSelector(context, ref, selectedMonth),
+                const Deferred(child: _NotificationBanner()),
+                _buildSummary(
+                  context,
+                  transactionsAsync,
+                  fallback: cachedSnapshot,
+                ),
+                const Deferred(child: MonthlyWrappedBanner()),
+                const Deferred(child: InsightsCard()),
+                const Deferred(child: UpcomingBills()),
+              ],
+            ),
+          ),
+          if (transactions != null && transactions.isNotEmpty)
+            SliverToBoxAdapter(
+              child: _buildTransactionsHeader(context, transactions.length),
+            ),
+          _buildTransactionsSliver(
             context,
+            ref,
             transactionsAsync,
             fallback: cachedSnapshot,
           ),
-          const Deferred(child: MonthlyWrappedBanner()),
-          const Deferred(child: InsightsCard()),
-          const Deferred(child: UpcomingBills()),
-          Expanded(
-            child: _buildTransactionsList(
-              context,
-              ref,
-              transactionsAsync,
-              fallback: cachedSnapshot,
-            ),
-          ),
+          const SliverPadding(padding: EdgeInsets.only(bottom: 88)),
         ],
       ),
       floatingActionButton: FloatingActionButton(
@@ -216,24 +228,37 @@ class DashboardPage extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _summaryItem('Entradas', income, AppColors.income),
-                _summaryItem('Saídas', expense, AppColors.expense),
+                Expanded(
+                  child: _summaryItem('Entradas', income, AppColors.income),
+                ),
+                Expanded(
+                  child: _summaryItem('Saídas', expense, AppColors.expense),
+                ),
               ],
             ),
             const Divider(height: 28),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Saldo do mês',
-                  style: Theme.of(context).textTheme.titleMedium,
+                Expanded(
+                  child: Text(
+                    'Saldo do mês',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
-                Text(
-                  CurrencyFormatter.format(balance),
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: balance >= 0 ? AppColors.income : AppColors.expense,
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      CurrencyFormatter.format(balance),
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color:
+                            balance >= 0 ? AppColors.income : AppColors.expense,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -264,18 +289,48 @@ class DashboardPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildTransactionsList(
+  Widget _buildTransactionsHeader(BuildContext context, int count) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'Lançamentos',
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          Text(
+            count == 1 ? '1 lançamento' : '$count lançamentos',
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTransactionsSliver(
     BuildContext context,
     WidgetRef ref,
     AsyncValue<List<Transaction>> transactionsAsync, {
     List<Transaction>? fallback,
   }) {
     final transactions = transactionsAsync.valueOrNull ?? fallback;
-    if (transactions == null) return const SizedBox.shrink();
-    if (transactions.isEmpty) {
-      return const Center(child: Text('Nenhum lançamento neste mês'));
+    if (transactions == null) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
-    return ListView.separated(
+    if (transactions.isEmpty) {
+      return const SliverFillRemaining(
+        hasScrollBody: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 32),
+          child: Center(child: Text('Nenhum lançamento neste mês')),
+        ),
+      );
+    }
+    return SliverList.separated(
       itemCount: transactions.length,
       separatorBuilder: (_, __) => const Divider(height: 1),
       itemBuilder: (context, index) {
