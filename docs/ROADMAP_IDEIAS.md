@@ -58,15 +58,15 @@
   - **Impacto:** Alto | **Esforço:** Baixo–Médio
   - **Descrição:** Card no Dashboard calculando `(Receitas previstas + Saldo) − (Contas fixas/recorrentes pendentes + Faturas + Metas)` dividido pelos dias restantes do mês, resultando no limite diário seguro.
 
-- [ ] **11. Fechamento mensal (Resumo estilo "Wrapped" do mês)**
+- [x] **11. Fechamento mensal (Resumo estilo "Wrapped" do mês)**
   - **Impacto:** Médio–Alto | **Esforço:** Médio
   - **Descrição:** Todo dia 1º, gerar um card interativo comparando o mês encerrado com o anterior: economia total, categoria que mais cresceu, maior gasto único, progresso das metas e evolução do saldo.
 
-- [ ] **12. Detector de gastos fora da curva e assinaturas esquecidas**
+- [x] **12. Detector de gastos fora da curva e assinaturas esquecidas**
   - **Impacto:** Médio–Alto | **Esforço:** Médio
   - **Descrição:** Alertas inteligentes comparando o ritmo atual com a média dos últimos 3 meses (ex.: *"Você já gastou 40% a mais em Alimentação"*) e detecção de cobranças repetidas que ainda não estão cadastradas em Recorrentes.
 
-- [ ] **13. Tags / Centros de custo / Viagens**
+- [x] **13. Tags / Centros de custo / Viagens**
   - **Impacto:** Médio | **Esforço:** Baixo–Médio
   - **Descrição:** Agrupar gastos de várias categorias sob uma tag temporária (ex.: `#ViagemFloripa`, `#ReformaCozinha`, `#Carro`) para acompanhar o custo total de um projeto ou evento sem poluir as categorias fixas.
 

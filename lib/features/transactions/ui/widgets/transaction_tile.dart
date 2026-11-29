@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:gastos_app/core/theme/app_theme.dart';
 import 'package:gastos_app/core/utils/formatters.dart';
+import 'package:gastos_app/features/tags/models/tag_models.dart';
 import 'package:gastos_app/features/transactions/models/transaction_models.dart';
 import 'package:gastos_app/features/transactions/services/transaction_reminder_service.dart';
 import 'package:gastos_app/features/transactions/utils/reminder_schedule.dart';
 
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;
+  final TagModel? tag;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
 
   const TransactionTile({
     super.key,
     required this.transaction,
+    this.tag,
     this.onTap,
     this.onDelete,
   });
@@ -22,9 +25,10 @@ class TransactionTile extends StatelessWidget {
     final isExpense = transaction.isExpense;
     final color = isExpense ? AppColors.expense : AppColors.income;
     final sign = isExpense ? '-' : '+';
+    final tagModel = tag;
 
-    final hasReceipt = transaction.receiptId != null &&
-        transaction.receiptId!.isNotEmpty;
+    final hasReceipt =
+        transaction.receiptId != null && transaction.receiptId!.isNotEmpty;
 
     return ListTile(
       onTap: onTap,
@@ -47,6 +51,36 @@ class TransactionTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(_subtitle()),
+          if (tagModel != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: Color(tagModel.color),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      tagModel.name,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(tagModel.color),
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (hasReceipt)
             const Padding(
               padding: EdgeInsets.only(top: 2),
@@ -80,8 +114,8 @@ class TransactionTile extends StatelessWidget {
                       ReminderSchedule.summarize(
                         TransactionReminderService.instance.leadDays,
                       ),
-                      style: const TextStyle(
-                          fontSize: 11, color: Colors.orange),
+                      style:
+                          const TextStyle(fontSize: 11, color: Colors.orange),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

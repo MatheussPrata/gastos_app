@@ -101,6 +101,31 @@ class Transactions extends Table {
   /// ID do cupom fiscal vinculado (NFC-e), se houver.
   TextColumn get receiptId => text().nullable()();
 
+  /// Tag / centro de custo / viagem associado, se houver.
+  TextColumn get tagId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Tags, centros de custo e viagens.
+@DataClassName('Tag')
+class Tags extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text()();
+  TextColumn get name => text()();
+  IntColumn get color => integer().withDefault(const Constant(0xFF2D9CDB))();
+  TextColumn get icon => text().withDefault(const Constant('sell'))();
+
+  /// 'tag' | 'cost_center' | 'trip'
+  TextColumn get kind => text().withDefault(const Constant('tag'))();
+  DateTimeColumn get startDate => dateTime().nullable()();
+  DateTimeColumn get endDate => dateTime().nullable()();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get isSynced => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -321,6 +346,7 @@ class Goals extends Table {
   ReceiptItems,
   Goals,
   PendingCapturedTransactions,
+  Tags,
 ])
 class AppDatabase extends _$AppDatabase {
   factory AppDatabase() => _instance;
@@ -333,7 +359,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -457,6 +483,10 @@ class AppDatabase extends _$AppDatabase {
             await customStatement('DROP TABLE IF EXISTS sessions');
             await customStatement('DROP TABLE IF EXISTS password_reset_tokens');
           }
+          if (from < 16) {
+            await m.createTable(tags);
+            await m.addColumn(transactions, transactions.tagId);
+          }
         },
       );
 
@@ -467,6 +497,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(receipts).go();
       await delete(pendingCapturedTransactions).go();
       await delete(goals).go();
+      await delete(tags).go();
       await delete(budgetAlerts).go();
       await delete(budgetPlans).go();
       await delete(transactions).go();

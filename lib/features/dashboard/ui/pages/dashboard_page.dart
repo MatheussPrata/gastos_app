@@ -19,6 +19,10 @@ import 'package:gastos_app/features/dashboard/ui/widgets/balance_sparkline.dart'
 import 'package:gastos_app/features/dashboard/ui/widgets/monthly_forecast_card.dart';
 import 'package:gastos_app/features/dashboard/ui/widgets/settings_drawer.dart';
 import 'package:gastos_app/features/dashboard/ui/widgets/upcoming_bills.dart';
+import 'package:gastos_app/features/insights/provider/insights_provider.dart';
+import 'package:gastos_app/features/insights/provider/monthly_wrapped_provider.dart';
+import 'package:gastos_app/features/insights/ui/widgets/insights_card.dart';
+import 'package:gastos_app/features/insights/ui/widgets/monthly_wrapped_banner.dart';
 import 'package:gastos_app/features/planning/models/planning_models.dart';
 import 'package:gastos_app/features/planning/provider/planning_provider.dart';
 import 'package:gastos_app/features/planning/repository/planning_repository.dart';
@@ -53,10 +57,10 @@ class DashboardPage extends ConsumerWidget {
     final selectedMonth = ref.watch(selectedMonthProvider);
     final transactionsAsync = ref.watch(monthTransactionsProvider);
     final snapshot = ref.watch(dashboardSnapshotProvider).valueOrNull;
-    final cachedSnapshot = snapshot != null &&
-            snapshot.monthKey == monthKeyOf(selectedMonth)
-        ? snapshot.transactions
-        : null;
+    final cachedSnapshot =
+        snapshot != null && snapshot.monthKey == monthKeyOf(selectedMonth)
+            ? snapshot.transactions
+            : null;
 
     ref.listen<AsyncValue<List<Transaction>>>(monthTransactionsProvider,
         (previous, next) {
@@ -106,6 +110,8 @@ class DashboardPage extends ConsumerWidget {
             transactionsAsync,
             fallback: cachedSnapshot,
           ),
+          const Deferred(child: MonthlyWrappedBanner()),
+          const Deferred(child: InsightsCard()),
           const Deferred(child: UpcomingBills()),
           Expanded(
             child: _buildTransactionsList(
@@ -321,7 +327,7 @@ class DashboardPage extends ConsumerWidget {
       ..invalidate(transactionsListProvider)
       ..invalidate(monthTransactionsProvider)
       ..invalidate(monthlyStatsProvider)
-        ..invalidate(recentMonthlyStatsProvider)
+      ..invalidate(recentMonthlyStatsProvider)
       ..invalidate(monthPlanningProvider)
       ..invalidate(planningProgressProvider)
       ..invalidate(planningAlertsProvider)
@@ -331,7 +337,9 @@ class DashboardPage extends ConsumerWidget {
       ..invalidate(monthSpentTotalProvider)
       ..invalidate(cardsWithSpentProvider)
       ..invalidate(cardCategorySpendingProvider)
-      ..invalidate(cardForecastProvider);
+      ..invalidate(cardForecastProvider)
+      ..invalidate(dashboardInsightsProvider)
+      ..invalidate(monthlyWrappedProvider);
 
     for (final scope in BudgetScope.values) {
       ref.read(planningRepositoryProvider).checkAndCreateAlertsInBackground(
@@ -347,9 +355,8 @@ class _SparklineSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stats =
-        ref.watch(recentMonthlyStatsProvider).valueOrNull ??
-            const <MonthlyStats>[];
+    final stats = ref.watch(recentMonthlyStatsProvider).valueOrNull ??
+        const <MonthlyStats>[];
     if (stats.isEmpty) return const SizedBox.shrink();
     return Column(
       children: [

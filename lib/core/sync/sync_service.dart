@@ -231,6 +231,13 @@ class SyncService {
       payload['goals'] = [for (final g in unsyncedGoals) _goalToJson(g)];
     }
 
+    final unsyncedTags = await (_db.select(_db.tags)
+          ..where((t) => t.isSynced.equals(false)))
+        .get();
+    if (unsyncedTags.isNotEmpty) {
+      payload['tags'] = [for (final t in unsyncedTags) _tagToJson(t)];
+    }
+
     final unsyncedSettings = await (_db.select(_db.appSettings)
           ..where((s) => s.isSynced.equals(false)))
         .get();
@@ -280,6 +287,7 @@ class SyncService {
       await _markPlansSynced(plans, failedIds);
       await _markReceiptsSynced(unsyncedReceipts, failedIds);
       await _markGoalsSynced(unsyncedGoals, failedIds);
+      await _markTagsSynced(unsyncedTags, failedIds);
       await _markAppSettingsSynced(unsyncedSettings, failedIds);
       await _markBudgetAlertsSynced(unsyncedAlerts, failedIds);
 
@@ -292,6 +300,7 @@ class SyncService {
         ...plans.map((p) => p.id),
         ...unsyncedReceipts.map((r) => r.id),
         ...unsyncedGoals.map((g) => g.id),
+        ...unsyncedTags.map((t) => t.id),
         ...unsyncedSettings.map((s) => s.key),
         ...unsyncedAlerts.map((a) => a.id),
       ];
@@ -351,7 +360,8 @@ class SyncService {
       if (failedIds.contains(r.id)) continue;
       await (_db.update(_db.recurringTransactions)
             ..where((x) => x.id.equals(r.id)))
-          .write(const db.RecurringTransactionsCompanion(isSynced: Value(true)));
+          .write(
+              const db.RecurringTransactionsCompanion(isSynced: Value(true)));
     }
   }
 
@@ -382,6 +392,14 @@ class SyncService {
       if (failedIds.contains(g.id)) continue;
       await (_db.update(_db.goals)..where((x) => x.id.equals(g.id)))
           .write(const db.GoalsCompanion(isSynced: Value(true)));
+    }
+  }
+
+  Future<void> _markTagsSynced(List<db.Tag> rows, Set<String> failedIds) async {
+    for (final t in rows) {
+      if (failedIds.contains(t.id)) continue;
+      await (_db.update(_db.tags)..where((x) => x.id.equals(t.id)))
+          .write(const db.TagsCompanion(isSynced: Value(true)));
     }
   }
 
@@ -486,7 +504,8 @@ class SyncService {
     if (onlyIfEmpty) {
       final hasLocal = await localTransactionCount();
       if (hasLocal > 0) {
-        return const SyncOutcome(skipped: true, message: 'Dados locais activos.');
+        return const SyncOutcome(
+            skipped: true, message: 'Dados locais activos.');
       }
     }
 
@@ -511,13 +530,14 @@ class SyncService {
 
     var pulled = 0;
     pulled += await _restoreCategories(data['categories'], userId, blocked);
-    pulled += await _restoreSubcategories(data['subcategories'], userId, blocked);
-    pulled += await _restoreCreditCards(data['creditCards'], userId, blocked);
     pulled +=
-        await _restoreTransactions(data['transactions'], userId, blocked);
+        await _restoreSubcategories(data['subcategories'], userId, blocked);
+    pulled += await _restoreCreditCards(data['creditCards'], userId, blocked);
+    pulled += await _restoreTags(data['tags'], userId, blocked);
+    pulled += await _restoreTransactions(data['transactions'], userId, blocked);
     pulled += await _restoreReceipts(data['receipts'], blocked);
-    pulled += await _restoreRecurring(
-        data['recurringTransactions'], userId, blocked);
+    pulled +=
+        await _restoreRecurring(data['recurringTransactions'], userId, blocked);
     pulled += await _restorePlans(data['budgetPlans'], userId);
     pulled += await _restoreGoals(data['goals'], blocked);
     pulled += await _restoreAppSettings(data['appSettings'], blocked);
@@ -558,7 +578,8 @@ class SyncService {
                   (json['color'] is num) ? (json['color'] as num).toInt() : 0),
               icon: Value(json['icon']?.toString() ?? 'category'),
               isDefault: Value(json['isDefault'] as bool? ?? false),
-              isExpenseDefault: Value(json['isExpenseDefault'] as bool? ?? true),
+              isExpenseDefault:
+                  Value(json['isExpenseDefault'] as bool? ?? true),
               sortOrder: Value((json['sortOrder'] is num)
                   ? (json['sortOrder'] as num).toInt()
                   : 0),
@@ -626,11 +647,9 @@ class SyncService {
             db.CreditCardsCompanion(
               id: Value(id),
               name: Value(json['name']?.toString() ?? ''),
-              color: Value((json['color'] is num)
-                  ? (json['color'] as num).toInt()
-                  : 0),
-              lastFourDigits:
-                  Value(json['lastFourDigits']?.toString() ?? ''),
+              color: Value(
+                  (json['color'] is num) ? (json['color'] as num).toInt() : 0),
+              lastFourDigits: Value(json['lastFourDigits']?.toString() ?? ''),
               brand: Value(json['brand']?.toString() ?? ''),
               limitAmount: Value(_toDouble(json['limitAmount'])),
               closingDay: Value((json['closingDay'] is num)
@@ -643,6 +662,53 @@ class SyncService {
               sortOrder: Value((json['sortOrder'] is num)
                   ? (json['sortOrder'] as num).toInt()
                   : 0),
+              isSynced: const Value(true),
+            ),
+          );
+      count++;
+    }
+    return count;
+  }
+
+  Future<int> _restoreTags(
+      dynamic raw, String userId, Set<String> blocked) async {
+    if (raw is! List) return 0;
+    final local = {
+      for (final row in await _db.select(_db.tags).get()) row.id: row
+    };
+    var count = 0;
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final json = Map<String, dynamic>.from(item);
+      final id = json['id']?.toString();
+      final name = json['name']?.toString() ?? '';
+      if (id == null || id.isEmpty || name.isEmpty) continue;
+      if (blocked.contains('tag:$id')) continue;
+
+      final createdAt = _optionalDate(json['createdAt']) ?? DateTime.now();
+      final updatedAt = _optionalDate(json['updatedAt']) ?? createdAt;
+
+      final existing = local[id];
+      if (existing != null) {
+        if (!existing.isSynced) continue;
+        if (!updatedAt.isAfter(existing.updatedAt)) continue;
+      }
+
+      await _db.into(_db.tags).insertOnConflictUpdate(
+            db.TagsCompanion(
+              id: Value(id),
+              userId: Value(json['userId']?.toString() ?? userId),
+              name: Value(name),
+              color: Value((json['color'] is num)
+                  ? (json['color'] as num).toInt()
+                  : 0xFF2D9CDB),
+              icon: Value(json['icon']?.toString() ?? 'sell'),
+              kind: Value(json['kind']?.toString() ?? 'tag'),
+              startDate: Value(_optionalDate(json['startDate'])),
+              endDate: Value(_optionalDate(json['endDate'])),
+              isArchived: Value(json['isArchived'] as bool? ?? false),
+              createdAt: Value(createdAt),
+              updatedAt: Value(updatedAt),
               isSynced: const Value(true),
             ),
           );
@@ -699,18 +765,15 @@ class SyncService {
               paymentMethod: Value(json['paymentMethod']?.toString() ?? ''),
               isExpense: Value(json['isExpense'] as bool? ?? true),
               isInstallment: Value(json['isInstallment'] as bool? ?? false),
-              installmentNumber:
-                  Value(json['installmentNumber'] as int? ?? 1),
-              totalInstallments:
-                  Value(json['totalInstallments'] as int? ?? 1),
-              installmentGroupId:
-                  Value(json['installmentGroupId']?.toString()),
+              installmentNumber: Value(json['installmentNumber'] as int? ?? 1),
+              totalInstallments: Value(json['totalInstallments'] as int? ?? 1),
+              installmentGroupId: Value(json['installmentGroupId']?.toString()),
               notes: Value(json['notes']?.toString()),
               ownerId: Value(json['ownerId']?.toString()),
               partnerSynced: Value(json['partnerSynced'] as bool? ?? false),
-              reminderEnabled:
-                  Value(json['reminderEnabled'] as bool? ?? false),
+              reminderEnabled: Value(json['reminderEnabled'] as bool? ?? false),
               receiptId: Value(resolvedReceiptId),
+              tagId: Value(json['tagId']?.toString()),
               createdAt: Value(createdAt),
               updatedAt: Value(updatedAt),
               isSynced: const Value(true),
@@ -756,8 +819,8 @@ class SyncService {
           if (gross > 0) {
             itemsGrossSum += gross;
           } else {
-            itemsGrossSum +=
-                _toDouble(itemRaw['totalPrice']) + _toDouble(itemRaw['discount']);
+            itemsGrossSum += _toDouble(itemRaw['totalPrice']) +
+                _toDouble(itemRaw['discount']);
           }
         }
       }
@@ -836,8 +899,10 @@ class SyncService {
                           ? (item['sortOrder'] as num).toInt()
                           : idx,
                     ),
-                    createdAt: Value(_optionalDate(item['createdAt']) ?? createdAt),
-                    updatedAt: Value(_optionalDate(item['updatedAt']) ?? updatedAt),
+                    createdAt:
+                        Value(_optionalDate(item['createdAt']) ?? createdAt),
+                    updatedAt:
+                        Value(_optionalDate(item['updatedAt']) ?? updatedAt),
                     isSynced: const Value(true),
                   ),
                 );
@@ -898,8 +963,7 @@ class SyncService {
               endDate: Value(_optionalDate(json['endDate'])),
               isActive: Value(json['isActive'] as bool? ?? true),
               nextDueDate: Value(nextDueDate),
-              lastGeneratedAt:
-                  Value(_optionalDate(json['lastGeneratedAt'])),
+              lastGeneratedAt: Value(_optionalDate(json['lastGeneratedAt'])),
               createdAt: Value(
                   DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
                       startDate),
@@ -925,12 +989,12 @@ class SyncService {
       final month = DateTime.tryParse(json['month']?.toString() ?? '');
       if (month == null) continue;
 
-      final scope = json['scope']?.toString() == 'couple' ? 'couple' : 'individual';
+      final scope =
+          json['scope']?.toString() == 'couple' ? 'couple' : 'individual';
       final updatedAt =
           DateTime.tryParse(json['updatedAt']?.toString() ?? '') ??
               DateTime.now();
-      final key =
-          '${month.toIso8601String().substring(0, 7)}:$scope';
+      final key = '${month.toIso8601String().substring(0, 7)}:$scope';
       final existing = local[key];
 
       if (existing != null) {
@@ -939,8 +1003,7 @@ class SyncService {
       }
 
       final normalized = DateTime(month.year, month.month, 1);
-      final id = (existing?.id ?? json['id']?.toString() ?? '')
-          .trim();
+      final id = (existing?.id ?? json['id']?.toString() ?? '').trim();
       await _db.into(_db.budgetPlans).insertOnConflictUpdate(
             db.BudgetPlansCompanion(
               id: Value(id.isEmpty ? _uuid.v4() : id),
@@ -1120,6 +1183,7 @@ class SyncService {
         'partnerSynced': t.partnerSynced,
         'reminderEnabled': t.reminderEnabled,
         'receiptId': t.receiptId,
+        'tagId': t.tagId,
         'createdAt': t.createdAt.toIso8601String(),
         'updatedAt': t.updatedAt.toIso8601String(),
       };
@@ -1207,6 +1271,20 @@ class SyncService {
         'isArchived': g.isArchived,
         'createdAt': g.createdAt.toIso8601String(),
         'updatedAt': (g.updatedAt ?? g.createdAt).toIso8601String(),
+      };
+
+  Map<String, dynamic> _tagToJson(db.Tag t) => {
+        'id': t.id,
+        'userId': t.userId,
+        'name': t.name,
+        'color': t.color,
+        'icon': t.icon,
+        'kind': t.kind,
+        'startDate': t.startDate?.toIso8601String(),
+        'endDate': t.endDate?.toIso8601String(),
+        'isArchived': t.isArchived,
+        'createdAt': t.createdAt.toIso8601String(),
+        'updatedAt': t.updatedAt.toIso8601String(),
       };
 
   Map<String, dynamic> _appSettingToJson(db.AppSetting s) => {

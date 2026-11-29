@@ -51,6 +51,7 @@ class TransactionsRepository {
         isSynced: t.isSynced,
         reminderEnabled: t.reminderEnabled,
         receiptId: t.receiptId,
+        tagId: t.tagId,
         createdAt: t.createdAt,
         updatedAt: t.updatedAt,
       );
@@ -77,6 +78,7 @@ class TransactionsRepository {
       partnerSynced: Value(t.partnerSynced),
       reminderEnabled: Value(t.reminderEnabled),
       receiptId: Value(t.receiptId),
+      tagId: Value(t.tagId),
       createdAt: Value(t.createdAt),
       updatedAt: Value(t.updatedAt),
       isSynced: Value(synced),
@@ -90,6 +92,7 @@ class TransactionsRepository {
     DateTime? endDate,
     String? categoryId,
     String? creditCardId,
+    String? tagId,
     bool? isExpense,
     int limit = 1000,
     int offset = 0,
@@ -107,6 +110,9 @@ class TransactionsRepository {
     }
     if (creditCardId != null) {
       query.where((t) => t.creditCardId.equals(creditCardId));
+    }
+    if (tagId != null) {
+      query.where((t) => t.tagId.equals(tagId));
     }
     if (isExpense != null) {
       query.where((t) => t.isExpense.equals(isExpense));

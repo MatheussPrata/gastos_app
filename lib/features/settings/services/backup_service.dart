@@ -51,6 +51,7 @@ class BackupRestoreResult {
     this.budgetPlans = 0,
     this.budgetAlerts = 0,
     this.goals = 0,
+    this.tags = 0,
     this.appSettings = 0,
   });
 
@@ -63,6 +64,7 @@ class BackupRestoreResult {
   final int budgetPlans;
   final int budgetAlerts;
   final int goals;
+  final int tags;
   final int appSettings;
 
   int get totalRecords =>
@@ -75,11 +77,13 @@ class BackupRestoreResult {
       budgetPlans +
       budgetAlerts +
       goals +
+      tags +
       appSettings;
 
   String get summary =>
       'Restaurado: $transactions transações, $creditCards cartões, '
-      '$goals metas e $categories categorias ($totalRecords registros).';
+      '$goals metas, $tags tags e $categories categorias '
+      '($totalRecords registros).';
 }
 
 /// Exportacao e restauracao completa dos dados locais em arquivo JSON versionado.
@@ -99,7 +103,7 @@ class BackupService {
 
   static const Uuid _uuid = Uuid();
   static const int currentBackupVersion = 1;
-  static const int currentSchemaVersion = 13;
+  static const int currentSchemaVersion = 14;
 
   Future<Map<String, dynamic>> buildBackupMap() async {
     final categories = await _db.select(_db.categories).get();
@@ -112,6 +116,7 @@ class BackupService {
     final budgetPlans = await _db.select(_db.budgetPlans).get();
     final budgetAlerts = await _db.select(_db.budgetAlerts).get();
     final goals = await _db.select(_db.goals).get();
+    final tags = await _db.select(_db.tags).get();
     final appSettings = await _db.select(_db.appSettings).get();
 
     final itemsByReceipt = <String, List<db.ReceiptItem>>{};
@@ -186,6 +191,7 @@ class BackupService {
               'partnerSynced': t.partnerSynced,
               'reminderEnabled': t.reminderEnabled,
               'receiptId': t.receiptId,
+              'tagId': t.tagId,
               'createdAt': t.createdAt.toIso8601String(),
               'updatedAt': t.updatedAt.toIso8601String(),
             },
@@ -208,7 +214,8 @@ class BackupService {
               'createdAt': r.createdAt.toIso8601String(),
               'updatedAt': (r.updatedAt ?? r.createdAt).toIso8601String(),
               'items': [
-                for (final item in itemsByReceipt[r.id] ?? const <db.ReceiptItem>[])
+                for (final item
+                    in itemsByReceipt[r.id] ?? const <db.ReceiptItem>[])
                   {
                     'id': item.id,
                     'receiptId': item.receiptId,
@@ -259,7 +266,8 @@ class BackupService {
               'incomeMode': pRow.incomeMode,
               'manualIncome': pRow.manualIncome,
               'monthlyBudget': pRow.monthlyBudget,
-              'categories': _decodeJson(pRow.categoriesJson, fallback: const []),
+              'categories':
+                  _decodeJson(pRow.categoriesJson, fallback: const []),
               'notifications':
                   _decodeJson(pRow.notificationsJson, fallback: const {}),
               'createdAt': pRow.createdAt.toIso8601String(),
@@ -294,6 +302,22 @@ class BackupService {
               'isArchived': g.isArchived,
               'createdAt': g.createdAt.toIso8601String(),
               'updatedAt': (g.updatedAt ?? g.createdAt).toIso8601String(),
+            },
+        ],
+        'tags': [
+          for (final t in tags)
+            {
+              'id': t.id,
+              'userId': t.userId,
+              'name': t.name,
+              'color': t.color,
+              'icon': t.icon,
+              'kind': t.kind,
+              'startDate': t.startDate?.toIso8601String(),
+              'endDate': t.endDate?.toIso8601String(),
+              'isArchived': t.isArchived,
+              'createdAt': t.createdAt.toIso8601String(),
+              'updatedAt': t.updatedAt.toIso8601String(),
             },
         ],
         'appSettings': [
@@ -427,6 +451,7 @@ class BackupService {
     var plansCount = 0;
     var alertsCount = 0;
     var goalsCount = 0;
+    var tagsCount = 0;
     var settingsCount = 0;
 
     await _db.transaction(() async {
@@ -434,6 +459,7 @@ class BackupService {
         await _db.delete(_db.receiptItems).go();
         await _db.delete(_db.receipts).go();
         await _db.delete(_db.goals).go();
+        await _db.delete(_db.tags).go();
         await _db.delete(_db.budgetAlerts).go();
         await _db.delete(_db.budgetPlans).go();
         await _db.delete(_db.transactions).go();
@@ -456,7 +482,8 @@ class BackupService {
                 color: Value(_toInt(raw['color'], fallback: 0)),
                 icon: Value(raw['icon']?.toString() ?? 'category'),
                 isDefault: Value(raw['isDefault'] as bool? ?? false),
-                isExpenseDefault: Value(raw['isExpenseDefault'] as bool? ?? true),
+                isExpenseDefault:
+                    Value(raw['isExpenseDefault'] as bool? ?? true),
                 sortOrder: Value(_toInt(raw['sortOrder'], fallback: 0)),
                 isSynced: const Value(false),
               ),
@@ -535,6 +562,7 @@ class BackupService {
                 reminderEnabled:
                     Value(raw['reminderEnabled'] as bool? ?? false),
                 receiptId: Value(raw['receiptId']?.toString()),
+                tagId: Value(raw['tagId']?.toString()),
                 createdAt: Value(createdAt),
                 updatedAt: Value(updatedAt),
                 isSynced: const Value(false),
@@ -631,7 +659,10 @@ class BackupService {
         final id = raw['id']?.toString();
         final startDate = _optionalDate(raw['startDate']);
         final nextDueDate = _optionalDate(raw['nextDueDate']);
-        if (id == null || id.isEmpty || startDate == null || nextDueDate == null) {
+        if (id == null ||
+            id.isEmpty ||
+            startDate == null ||
+            nextDueDate == null) {
           continue;
         }
         final rawUserId = raw['userId']?.toString();
@@ -654,8 +685,7 @@ class BackupService {
                 isActive: Value(raw['isActive'] as bool? ?? true),
                 nextDueDate: Value(nextDueDate),
                 lastGeneratedAt: Value(_optionalDate(raw['lastGeneratedAt'])),
-                createdAt:
-                    Value(_optionalDate(raw['createdAt']) ?? startDate),
+                createdAt: Value(_optionalDate(raw['createdAt']) ?? startDate),
                 isSynced: const Value(false),
               ),
             );
@@ -675,8 +705,9 @@ class BackupService {
                     ? rawUserId
                     : fallbackUserId),
                 month: Value(normalized),
-                scope: Value(
-                    raw['scope']?.toString() == 'couple' ? 'couple' : 'individual'),
+                scope: Value(raw['scope']?.toString() == 'couple'
+                    ? 'couple'
+                    : 'individual'),
                 incomeMode: Value(raw['incomeMode']?.toString() ?? 'manual'),
                 manualIncome: Value(_toDouble(raw['manualIncome'])),
                 monthlyBudget: Value(_toDouble(raw['monthlyBudget'])),
@@ -684,8 +715,7 @@ class BackupService {
                     Value(_jsonString(raw['categories'], fallback: '[]')),
                 notificationsJson:
                     Value(_jsonString(raw['notifications'], fallback: '{}')),
-                createdAt:
-                    Value(_optionalDate(raw['createdAt']) ?? normalized),
+                createdAt: Value(_optionalDate(raw['createdAt']) ?? normalized),
                 updatedAt:
                     Value(_optionalDate(raw['updatedAt']) ?? DateTime.now()),
                 isSynced: const Value(false),
@@ -704,8 +734,9 @@ class BackupService {
                 planId: Value(raw['planId']?.toString() ?? ''),
                 categoryId: Value(raw['categoryId']?.toString() ?? ''),
                 categoryName: Value(raw['categoryName']?.toString() ?? ''),
-                scope: Value(
-                    raw['scope']?.toString() == 'couple' ? 'couple' : 'individual'),
+                scope: Value(raw['scope']?.toString() == 'couple'
+                    ? 'couple'
+                    : 'individual'),
                 threshold: Value(_toInt(raw['threshold'], fallback: 80)),
                 spentAmount: Value(_toDouble(raw['spentAmount'])),
                 allocatedAmount: Value(_toDouble(raw['allocatedAmount'])),
@@ -741,6 +772,34 @@ class BackupService {
         goalsCount++;
       }
 
+      for (final raw in _listFrom(data['tags'])) {
+        final id = raw['id']?.toString();
+        final name = raw['name']?.toString() ?? '';
+        if (id == null || id.isEmpty || name.isEmpty) continue;
+        final rawUserId = raw['userId']?.toString();
+        final createdAt = _optionalDate(raw['createdAt']) ?? DateTime.now();
+        final updatedAt = _optionalDate(raw['updatedAt']) ?? createdAt;
+        await _db.into(_db.tags).insertOnConflictUpdate(
+              db.TagsCompanion(
+                id: Value(id),
+                userId: Value((rawUserId != null && rawUserId.isNotEmpty)
+                    ? rawUserId
+                    : fallbackUserId),
+                name: Value(name),
+                color: Value(_toInt(raw['color'], fallback: 0xFF2D9CDB)),
+                icon: Value(raw['icon']?.toString() ?? 'sell'),
+                kind: Value(raw['kind']?.toString() ?? 'tag'),
+                startDate: Value(_optionalDate(raw['startDate'])),
+                endDate: Value(_optionalDate(raw['endDate'])),
+                isArchived: Value(raw['isArchived'] as bool? ?? false),
+                createdAt: Value(createdAt),
+                updatedAt: Value(updatedAt),
+                isSynced: const Value(false),
+              ),
+            );
+        tagsCount++;
+      }
+
       for (final raw in _listFrom(data['appSettings'])) {
         final key = raw['key']?.toString();
         if (key == null || key.isEmpty) continue;
@@ -770,6 +829,7 @@ class BackupService {
       budgetPlans: plansCount,
       budgetAlerts: alertsCount,
       goals: goalsCount,
+      tags: tagsCount,
       appSettings: settingsCount,
     );
   }

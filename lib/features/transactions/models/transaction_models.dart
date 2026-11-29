@@ -32,6 +32,9 @@ class Transaction with _$Transaction {
 
     /// ID do cupom fiscal vinculado (NFC-e), se houver.
     String? receiptId,
+
+    /// Tag / centro de custo / viagem associado, se houver.
+    String? tagId,
     required DateTime createdAt,
     required DateTime updatedAt,
   }) = _Transaction;

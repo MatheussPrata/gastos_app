@@ -158,6 +158,18 @@ class SettingsDrawer extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
+                    leading: const Icon(Icons.sell_outlined),
+                    title: const Text('Tags / Viagens'),
+                    subtitle:
+                        const Text('Centros de custo, viagens e projetos'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.push(RouteNames.tags);
+                    },
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
                     leading: const Icon(Icons.receipt_long_outlined),
                     title: const Text('Todas as transações'),
                     subtitle: const Text('Histórico completo de lançamentos'),
@@ -175,8 +187,10 @@ class SettingsDrawer extends ConsumerWidget {
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.upload_file),
-                    title: const Text('Importar extrato / fatura (OFX, CSV, PDF)'),
-                    subtitle: const Text('Importe faturas e extratos bancários'),
+                    title:
+                        const Text('Importar extrato / fatura (OFX, CSV, PDF)'),
+                    subtitle:
+                        const Text('Importe faturas e extratos bancários'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
                       Navigator.of(context).pop();
@@ -187,9 +201,18 @@ class SettingsDrawer extends ConsumerWidget {
                   ListTile(
                     leading: const Icon(Icons.flag_outlined),
                     title: const Text('Metas'),
-                    subtitle: const Text('Objetivos e quanto falta para alcançar'),
+                    subtitle:
+                        const Text('Objetivos e quanto falta para alcançar'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push(RouteNames.goals),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.auto_awesome),
+                    title: const Text('Fechamento do mês'),
+                    subtitle: const Text('Revise o resumo do mês que passou'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(RouteNames.monthlyWrapped),
                   ),
                 ],
               ),
@@ -221,8 +244,7 @@ class SettingsDrawer extends ConsumerWidget {
                   ListTile(
                     leading: const Icon(Icons.notifications_outlined),
                     title: const Text('Notificações'),
-                    subtitle: const Text(
-                        'Escolher quantos dias antes avisar'),
+                    subtitle: const Text('Escolher quantos dias antes avisar'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push(RouteNames.notificationSettings),
                   ),
@@ -356,8 +378,7 @@ class SettingsDrawer extends ConsumerWidget {
 
   Future<void> _confirmDeleteAccount(
       BuildContext context, WidgetRef ref) async {
-    final isGuest =
-        await ref.read(authRepositoryProvider).isGuestMode();
+    final isGuest = await ref.read(authRepositoryProvider).isGuestMode();
     if (!context.mounted) return;
 
     final confirmed = await showDialog<bool>(

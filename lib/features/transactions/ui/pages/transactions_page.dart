@@ -4,25 +4,37 @@ import 'package:go_router/go_router.dart';
 import 'package:gastos_app/core/router/app_router.dart';
 import 'package:gastos_app/core/widgets/empty_state.dart';
 import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
-import 'package:gastos_app/features/categories/models/category_models.dart' as cat;
+import 'package:gastos_app/features/categories/models/category_models.dart'
+    as cat;
 import 'package:gastos_app/features/categories/provider/categories_provider.dart';
 import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
 import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
+import 'package:gastos_app/features/insights/provider/insights_provider.dart';
 import 'package:gastos_app/features/planning/models/planning_models.dart';
 import 'package:gastos_app/features/planning/provider/planning_provider.dart';
 import 'package:gastos_app/features/planning/repository/planning_repository.dart';
 import 'package:gastos_app/features/quick_entry/ui/widgets/quick_entry_bottom_sheet.dart';
 import 'package:gastos_app/features/receipts/ui/receipt_navigation.dart';
+import 'package:gastos_app/features/tags/models/tag_models.dart';
+import 'package:gastos_app/features/tags/provider/tags_provider.dart';
 import 'package:gastos_app/features/transactions/models/transaction_models.dart';
 import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
 import 'package:gastos_app/features/transactions/services/transactions_export_service.dart';
 import 'package:gastos_app/features/transactions/ui/widgets/transaction_tile.dart';
 
 class TransactionsPage extends ConsumerStatefulWidget {
-  const TransactionsPage({super.key, this.categoryId, this.categoryName});
+  const TransactionsPage({
+    super.key,
+    this.categoryId,
+    this.categoryName,
+    this.tagId,
+    this.tagName,
+  });
 
   final String? categoryId;
   final String? categoryName;
+  final String? tagId;
+  final String? tagName;
 
   @override
   ConsumerState<TransactionsPage> createState() => _TransactionsPageState();
@@ -32,7 +44,16 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
   String? _type; // null = tudo, 'income', 'expense'
+  String? _tagId;
+  String? _tagName;
   bool _exporting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tagId = widget.tagId;
+    _tagName = widget.tagName;
+  }
 
   @override
   void dispose() {
@@ -45,6 +66,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     return all.where((t) {
       if (widget.categoryId != null &&
           (t.categoryId ?? 'none') != widget.categoryId) {
+        return false;
+      }
+      if (_tagId != null && (t.tagId ?? 'none') != _tagId) {
         return false;
       }
       if (_type == 'income' && t.isExpense) return false;
@@ -88,10 +112,13 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         ref.watch(categoriesListProvider).valueOrNull ?? const <cat.Category>[];
     final creditCards =
         ref.watch(creditCardsProvider).valueOrNull ?? const <CreditCardItem>[];
+    final allTags =
+        ref.watch(allTagsProvider).valueOrNull ?? const <TagModel>[];
+    final tagsById = {for (final tag in allTags) tag.id: tag};
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.categoryName ?? 'Transações'),
+        title: Text(_tagName ?? widget.categoryName ?? 'Transações'),
         actions: [
           const _CaptureReviewBadgeButton(),
           IconButton(
@@ -127,7 +154,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       ),
       body: Column(
         children: [
-          _buildFilters(transactionsAsync),
+          _buildFilters(transactionsAsync, allTags),
           Expanded(
             child: transactionsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -137,7 +164,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 if (filtered.isEmpty) {
                   final hasFilters = _query.isNotEmpty ||
                       _type != null ||
-                      widget.categoryId != null;
+                      widget.categoryId != null ||
+                      _tagId != null;
                   return EmptyState(
                     icon: Icons.receipt_long_outlined,
                     title: hasFilters
@@ -155,6 +183,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                     final transaction = filtered[index];
                     return TransactionTile(
                       transaction: transaction,
+                      tag: transaction.tagId == null
+                          ? null
+                          : tagsById[transaction.tagId],
                       onTap: () => openTransactionOrReceipt(
                         context,
                         ref,
@@ -181,11 +212,16 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     );
   }
 
-  Widget _buildFilters(AsyncValue<List<Transaction>> async) {
+  Widget _buildFilters(
+    AsyncValue<List<Transaction>> async,
+    List<TagModel> allTags,
+  ) {
     final count = async.maybeWhen(
       data: (all) => _filter(all).length,
       orElse: () => 0,
     );
+    final hasSelectedTag =
+        _tagId != null && allTags.any((tag) => tag.id == _tagId);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
@@ -235,6 +271,63 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               ),
             ],
           ),
+          if (allTags.isNotEmpty || _tagId != null) ...[
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String?>(
+              value: hasSelectedTag ? _tagId : null,
+              isExpanded: true,
+              isDense: true,
+              decoration: const InputDecoration(
+                labelText: 'Filtrar por tag',
+                prefixIcon: Icon(Icons.sell_outlined),
+              ),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('Todas as tags'),
+                ),
+                for (final tag in allTags)
+                  DropdownMenuItem<String?>(
+                    value: tag.id,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: Color(tag.color),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            tag.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                String? name;
+                if (value != null) {
+                  for (final tag in allTags) {
+                    if (tag.id == value) {
+                      name = tag.name;
+                      break;
+                    }
+                  }
+                }
+                setState(() {
+                  _tagId = value;
+                  _tagName = name;
+                });
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -271,6 +364,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       ref.invalidate(monthTransactionsProvider);
       ref.invalidate(monthlyStatsProvider);
       ref.invalidate(recentMonthlyStatsProvider);
+      ref.invalidate(dashboardInsightsProvider);
 
       // Deleting changes the real spending, so refresh planning and re-check
       // thresholds without blocking the list update.

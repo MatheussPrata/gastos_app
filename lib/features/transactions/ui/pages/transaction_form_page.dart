@@ -18,6 +18,7 @@ import 'package:gastos_app/features/receipts/repository/receipts_repository.dart
 import 'package:gastos_app/features/recurring/models/recurring_models.dart';
 import 'package:gastos_app/features/recurring/provider/recurring_provider.dart';
 import 'package:gastos_app/features/recurring/utils/recurring_dates.dart';
+import 'package:gastos_app/features/insights/provider/insights_provider.dart';
 import 'package:gastos_app/features/planning/provider/planning_provider.dart';
 import 'package:gastos_app/features/planning/repository/planning_repository.dart';
 import 'package:gastos_app/features/planning/models/planning_models.dart';
@@ -33,6 +34,8 @@ import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.
 import 'package:gastos_app/features/credit_cards/ui/pages/credit_card_form_page.dart';
 import 'package:gastos_app/features/credit_cards/utils/credit_card_cycle_helper.dart';
 import 'package:gastos_app/features/planning/ui/planning_ui_helpers.dart';
+import 'package:gastos_app/features/tags/provider/tags_provider.dart';
+import 'package:gastos_app/features/tags/ui/widgets/tag_form_sheet.dart';
 
 const List<int> _newCategoryColors = [
   0xFFFF6B6B,
@@ -83,6 +86,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
 
   bool _isExpense = true;
   String? _categoryId;
+  String? _tagId;
   String? _creditCardId;
   String _paymentMethod = PaymentMethods.all.first;
   DateTime _date = DateTime.now();
@@ -119,7 +123,8 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
         _descriptionController.text = widget.initialDescription!;
       }
       if (widget.initialAmount != null && widget.initialAmount! > 0) {
-        _amountController.text = FormHelper.formatForInput(widget.initialAmount!);
+        _amountController.text =
+            FormHelper.formatForInput(widget.initialAmount!);
       }
       if (widget.initialDate != null) {
         _date = widget.initialDate!;
@@ -167,6 +172,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
       _descriptionController.text = transaction.description;
       _amountController.text = FormHelper.formatBRL(transaction.amount);
       _categoryId = transaction.categoryId;
+      _tagId = transaction.tagId;
       _creditCardId = transaction.creditCardId;
       _paymentMethod = transaction.paymentMethod.isEmpty
           ? PaymentMethods.all.first
@@ -211,7 +217,9 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
           amount: amount,
           date: _date,
           categoryId: _categoryId,
-          creditCardId: _paymentMethod == 'Cartão de Crédito' ? _creditCardId : null,
+          tagId: _tagId,
+          creditCardId:
+              _paymentMethod == 'Cartão de Crédito' ? _creditCardId : null,
           paymentMethod: _paymentMethod,
           isExpense: _isExpense,
           isInstallment: isInstallment,
@@ -229,7 +237,9 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
           description: _descriptionController.text.trim(),
           date: _date,
           categoryId: _categoryId,
-          creditCardId: _paymentMethod == 'Cartão de Crédito' ? _creditCardId : null,
+          tagId: _tagId,
+          creditCardId:
+              _paymentMethod == 'Cartão de Crédito' ? _creditCardId : null,
           paymentMethod: _paymentMethod,
           isExpense: _isExpense,
           isInstallment: isInstallment,
@@ -283,6 +293,9 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
       ref.invalidate(monthlyStatsProvider);
       ref.invalidate(recentMonthlyStatsProvider);
       ref.invalidate(recurringListProvider);
+      ref.invalidate(tagSummariesProvider);
+      ref.invalidate(tagSummariesIncludingArchivedProvider);
+      ref.invalidate(dashboardInsightsProvider);
 
       // Planning: refresh percentages/alerts and check thresholds in the
       // background so the dialog can close immediately.
@@ -428,7 +441,8 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                 child: ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: AppColors.primary,
-                    child: Icon(Icons.qr_code_scanner, color: Colors.white, size: 20),
+                    child: Icon(Icons.qr_code_scanner,
+                        color: Colors.white, size: 20),
                   ),
                   title: const Text(
                     'Lançar por Cupom / NFC-e',
@@ -438,13 +452,16 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                     'Importe itens, total e data lendo o QR Code do cupom',
                     style: TextStyle(fontSize: 12),
                   ),
-                  trailing: const Icon(Icons.chevron_right, color: AppColors.primary),
+                  trailing:
+                      const Icon(Icons.chevron_right, color: AppColors.primary),
                   onTap: () => context.push(RouteNames.receiptScanner),
                 ),
               ),
               const SizedBox(height: 12),
             ],
-            if (widget.isEditing && _receiptId != null && _receiptId!.isNotEmpty) ...[
+            if (widget.isEditing &&
+                _receiptId != null &&
+                _receiptId!.isNotEmpty) ...[
               _buildReceiptItemsSection(),
               const SizedBox(height: 16),
             ],
@@ -477,6 +494,8 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
             ),
             const SizedBox(height: 16),
             _buildCategoryDropdown(categoriesAsync),
+            const SizedBox(height: 16),
+            _buildTagDropdown(),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               value: _paymentMethod,
@@ -582,8 +601,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
       data: (categories) {
         final filtered =
             categories.where((c) => c.isExpenseDefault == _isExpense).toList();
-        final hasSelected =
-            filtered.any((c) => c.id == _categoryId);
+        final hasSelected = filtered.any((c) => c.id == _categoryId);
         return DropdownButtonFormField<String>(
           value: hasSelected ? _categoryId : null,
           decoration: const InputDecoration(labelText: 'Categoria'),
@@ -604,6 +622,86 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
               _showNewCategoryDialog();
             } else {
               setState(() => _categoryId = value);
+            }
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildTagDropdown() {
+    final tagsAsync = ref.watch(tagsProvider);
+
+    return tagsAsync.when(
+      loading: () => DropdownButtonFormField<String?>(
+        items: const [],
+        onChanged: (_) {},
+        decoration: const InputDecoration(
+          labelText: 'Tag / Viagem',
+          hintText: 'Carregando...',
+          prefixIcon: Icon(Icons.sell_outlined),
+        ),
+      ),
+      error: (_, __) => DropdownButtonFormField<String?>(
+        items: const [],
+        onChanged: (_) {},
+        decoration: const InputDecoration(
+          labelText: 'Tag / Viagem',
+          hintText: 'Erro ao carregar tags',
+          prefixIcon: Icon(Icons.sell_outlined),
+        ),
+      ),
+      data: (tags) {
+        final hasSelected = tags.any((tag) => tag.id == _tagId);
+        return DropdownButtonFormField<String?>(
+          value: hasSelected ? _tagId : null,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'Tag / Viagem',
+            prefixIcon: Icon(Icons.sell_outlined),
+          ),
+          items: [
+            const DropdownMenuItem<String?>(
+              value: null,
+              child: Text('Sem tag'),
+            ),
+            for (final tag in tags)
+              DropdownMenuItem<String?>(
+                value: tag.id,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: Color(tag.color),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        tag.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const DropdownMenuItem<String?>(
+              value: '__new__',
+              child: Text('+ Nova tag'),
+            ),
+          ],
+          onChanged: (value) async {
+            if (value == '__new__') {
+              final created = await showTagFormSheet(context, ref);
+              if (created != null && mounted) {
+                setState(() => _tagId = created.id);
+              }
+            } else {
+              setState(() => _tagId = value);
             }
           },
         );
@@ -639,8 +737,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
             status: status.status,
             onOpenSettings: () async {
               final messenger = ScaffoldMessenger.of(context);
-              await NotificationPermissionService.instance
-                  .openSystemSettings();
+              await NotificationPermissionService.instance.openSystemSettings();
               messenger.showSnackBar(
                 const SnackBar(
                   content: Text(
@@ -665,8 +762,8 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
 
         // Só liga o lembrete se o sistema realmente autorizar a notificação;
         // caso contrário o utilizador acharia que o aviso está ativo.
-        final permissions = await NotificationPermissionService.instance
-            .request();
+        final permissions =
+            await NotificationPermissionService.instance.request();
         if (!mounted) return;
         ref.invalidate(notificationPermissionsProvider);
 
@@ -974,7 +1071,8 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
   }
 
   Widget _buildReceiptItemsSection() {
-    if (_receiptId == null || _receiptId!.isEmpty) return const SizedBox.shrink();
+    if (_receiptId == null || _receiptId!.isEmpty)
+      return const SizedBox.shrink();
 
     final receiptAsync = ref.watch(receiptDetailsProvider(_receiptId!));
     return receiptAsync.when(
@@ -1043,15 +1141,14 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                   Builder(
                     builder: (context) {
                       final item = receipt.items[index];
-                      final unit = item.unit.isNotEmpty
-                          ? item.unit.toUpperCase()
-                          : 'UN';
-                      final qty = item.quantity ==
-                              item.quantity.truncateToDouble()
-                          ? item.quantity.toInt().toString()
-                          : (unit == 'KG'
-                              ? item.quantity.toStringAsFixed(3)
-                              : item.quantity.toStringAsFixed(2));
+                      final unit =
+                          item.unit.isNotEmpty ? item.unit.toUpperCase() : 'UN';
+                      final qty =
+                          item.quantity == item.quantity.truncateToDouble()
+                              ? item.quantity.toInt().toString()
+                              : (unit == 'KG'
+                                  ? item.quantity.toStringAsFixed(3)
+                                  : item.quantity.toStringAsFixed(2));
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

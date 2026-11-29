@@ -162,6 +162,104 @@ void main() {
       expect(restoredSettings.single.value, '450.0');
     });
 
+    test('exporta e restaura tags e tagId no backup v14', () async {
+      await db.into(db.tags).insert(TagsCompanion.insert(
+            id: 'tag-1',
+            userId: 'user-1',
+            name: 'Viagem Europa',
+            color: const Value(0xFF2D9CDB),
+            icon: const Value('flight'),
+            kind: const Value('trip'),
+            startDate: Value(DateTime(2026, 12, 1)),
+            endDate: Value(DateTime(2026, 12, 20)),
+            createdAt: DateTime(2026, 11, 1),
+            updatedAt: DateTime(2026, 11, 2),
+            isSynced: const Value(true),
+          ));
+      await db.into(db.transactions).insert(TransactionsCompanion.insert(
+            id: 'tx-tag',
+            userId: 'user-1',
+            amount: 120.0,
+            description: 'Hotel',
+            date: DateTime(2026, 11, 20),
+            tagId: const Value('tag-1'),
+            createdAt: DateTime(2026, 11, 20),
+            updatedAt: DateTime(2026, 11, 20),
+            isSynced: const Value(true),
+          ));
+
+      final map = await backupService.buildBackupMap();
+      expect(map['schemaVersion'], BackupService.currentSchemaVersion);
+      expect(map['schemaVersion'], 14);
+
+      final data = map['data'] as Map<String, dynamic>;
+      final tags = data['tags'] as List;
+      expect(tags, hasLength(1));
+      expect((tags.single as Map)['name'], 'Viagem Europa');
+
+      final transactions = data['transactions'] as List;
+      expect((transactions.single as Map)['tagId'], 'tag-1');
+
+      await db.clearAllData();
+      expect(await db.select(db.tags).get(), isEmpty);
+
+      final result = await backupService.restoreFromJsonString(jsonEncode(map));
+      expect(result.tags, 1);
+
+      final restoredTag = await db.select(db.tags).getSingle();
+      expect(restoredTag.id, 'tag-1');
+      expect(restoredTag.name, 'Viagem Europa');
+      expect(restoredTag.kind, 'trip');
+      expect(restoredTag.startDate, DateTime(2026, 12, 1));
+      expect(restoredTag.endDate, DateTime(2026, 12, 20));
+      expect(restoredTag.isArchived, isFalse);
+      expect(restoredTag.isSynced, isFalse);
+
+      final restoredTx = await db.select(db.transactions).getSingle();
+      expect(restoredTx.tagId, 'tag-1');
+      expect(restoredTx.isSynced, isFalse);
+    });
+
+    test('mantém compatibilidade com backup v13 sem tags', () async {
+      final v13 = jsonEncode({
+        'app': 'kuanto',
+        'version': 1,
+        'schemaVersion': 13,
+        'exportedAt': DateTime(2026, 10, 1).toUtc().toIso8601String(),
+        'data': {
+          'categories': [
+            {
+              'id': 'cat-1',
+              'name': 'Mercado',
+              'color': 0xFF43AA8B,
+              'icon': 'shopping_basket',
+            },
+          ],
+          'transactions': [
+            {
+              'id': 'tx-v13',
+              'userId': 'user-1',
+              'amount': 42.5,
+              'description': 'Compra antiga',
+              'date': DateTime(2026, 10, 5).toIso8601String(),
+              'categoryId': 'cat-1',
+              'createdAt': DateTime(2026, 10, 5).toIso8601String(),
+              'updatedAt': DateTime(2026, 10, 5).toIso8601String(),
+            },
+          ],
+        },
+      });
+
+      final result = await backupService.restoreFromJsonString(v13);
+
+      expect(result.tags, 0);
+      expect(await db.select(db.tags).get(), isEmpty);
+
+      final restoredTx = await db.select(db.transactions).getSingle();
+      expect(restoredTx.description, 'Compra antiga');
+      expect(restoredTx.tagId, isNull);
+    });
+
     test('rejeita JSON inválido ou de formato incompatível', () async {
       expect(
         () => backupService.restoreFromJsonString('{invalido'),

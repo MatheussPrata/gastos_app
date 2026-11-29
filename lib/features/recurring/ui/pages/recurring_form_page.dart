@@ -6,6 +6,7 @@ import 'package:gastos_app/core/utils/formatters.dart';
 import 'package:gastos_app/features/auth/provider/auth_provider.dart';
 import 'package:gastos_app/features/categories/models/category_models.dart';
 import 'package:gastos_app/features/categories/provider/categories_provider.dart';
+import 'package:gastos_app/features/insights/provider/insights_provider.dart';
 import 'package:gastos_app/features/recurring/models/recurring_models.dart';
 import 'package:gastos_app/features/recurring/provider/recurring_provider.dart';
 
@@ -13,11 +14,21 @@ import 'package:gastos_app/features/recurring/provider/recurring_provider.dart';
 class RecurringFormPage extends ConsumerStatefulWidget {
   final String? recurringId;
   final bool isEditing;
+  final String? initialDescription;
+  final double? initialAmount;
+  final int? initialDayOfMonth;
+  final String? initialCategoryId;
+  final String? initialCreditCardId;
 
   const RecurringFormPage({
     super.key,
     this.recurringId,
     required this.isEditing,
+    this.initialDescription,
+    this.initialAmount,
+    this.initialDayOfMonth,
+    this.initialCategoryId,
+    this.initialCreditCardId,
   });
 
   @override
@@ -31,6 +42,7 @@ class _RecurringFormPageState extends ConsumerState<RecurringFormPage> {
 
   bool _isExpense = true;
   String? _categoryId;
+  String? _creditCardId;
   String _frequency = 'monthly';
   DateTime _date = DateTime.now();
   bool _isActive = true;
@@ -42,6 +54,30 @@ class _RecurringFormPageState extends ConsumerState<RecurringFormPage> {
     super.initState();
     if (widget.isEditing && widget.recurringId != null) {
       _load();
+    } else {
+      _applyPrefill();
+    }
+  }
+
+  void _applyPrefill() {
+    final description = widget.initialDescription?.trim();
+    if (description != null && description.isNotEmpty) {
+      _descriptionController.text = description;
+    }
+
+    final amount = widget.initialAmount;
+    if (amount != null && amount > 0) {
+      _amountController.text = FormHelper.formatForInput(amount);
+    }
+
+    _categoryId = widget.initialCategoryId;
+    _creditCardId = widget.initialCreditCardId;
+
+    final day = widget.initialDayOfMonth;
+    if (day != null && day >= 1 && day <= 31) {
+      final now = DateTime.now();
+      final lastDay = DateTime(now.year, now.month + 1, 0).day;
+      _date = DateTime(now.year, now.month, day > lastDay ? lastDay : day);
     }
   }
 
@@ -66,6 +102,7 @@ class _RecurringFormPageState extends ConsumerState<RecurringFormPage> {
         _descriptionController.text = existing.description;
         _amountController.text = FormHelper.formatBRL(existing.amount);
         _categoryId = existing.categoryId;
+        _creditCardId = existing.creditCardId;
         _frequency = existing.frequency;
         _date = existing.startDate;
         _isActive = existing.isActive;
@@ -103,6 +140,7 @@ class _RecurringFormPageState extends ConsumerState<RecurringFormPage> {
                 amount: amount,
                 type: type,
                 categoryId: _categoryId,
+                creditCardId: _creditCardId,
                 frequency: _frequency,
                 dayOfMonth: _date.day,
                 startDate: _date,
@@ -119,6 +157,7 @@ class _RecurringFormPageState extends ConsumerState<RecurringFormPage> {
           amount: amount,
           type: type,
           categoryId: _categoryId,
+          creditCardId: _creditCardId,
           frequency: _frequency,
           dayOfMonth: _date.day,
           startDate: _date,
@@ -131,6 +170,7 @@ class _RecurringFormPageState extends ConsumerState<RecurringFormPage> {
             .createRecurring(recurring);
       }
 
+      ref.invalidate(dashboardInsightsProvider);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) _showError('Erro ao salvar: $e');
