@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import 'package:gastos_app/features/credit_cards/ui/pages/credit_cards_page.dart
 import 'package:gastos_app/features/dashboard/ui/pages/dashboard_page.dart';
 import 'package:gastos_app/features/home_widgets/models/home_widget_models.dart';
 import 'package:gastos_app/features/home_widgets/services/home_widget_service.dart';
+import 'package:gastos_app/features/imports/services/pdf_statement_parser_service.dart';
 import 'package:gastos_app/features/navigation/provider/navigation_provider.dart';
 import 'package:gastos_app/features/planning/models/planning_models.dart';
 import 'package:gastos_app/features/planning/provider/planning_provider.dart';
@@ -252,9 +254,10 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
 
   Future<void> _consumeInitialSharedContent() async {
     try {
-      final capture = await consumeInitialSharedContent(ref);
-      if (capture == null || !mounted) return;
-      _routeAfterSharedCapture(capture);
+      final service = ref.read(shareCaptureChannelServiceProvider);
+      final payload = await service.consumeInitialSharedContent();
+      if (payload == null || !mounted) return;
+      await _handleSharedContentAsync(payload);
     } catch (_) {
       // Falha silenciosa: o usuário pode colar o comprovante manualmente.
     }
@@ -262,7 +265,59 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
 
   void _handleSharedContent(SharedContentPayload payload) {
     if (!mounted) return;
-    _ingestAndRoute(
+    unawaited(_handleSharedContentAsync(payload));
+  }
+
+  Future<void> _handleSharedContentAsync(SharedContentPayload payload) async {
+    if (!mounted) return;
+    final filePath = payload.filePath;
+    final isPdf = payload.mimeType == 'application/pdf' ||
+        (payload.fileName?.toLowerCase().endsWith('.pdf') ?? false) ||
+        (filePath?.toLowerCase().endsWith('.pdf') ?? false);
+
+    if (isPdf && filePath != null && filePath.isNotEmpty) {
+      try {
+        final file = File(filePath);
+        if (await file.exists()) {
+          final bytes = await file.readAsBytes();
+          final fileName = (payload.fileName?.isNotEmpty == true)
+              ? payload.fileName!
+              : filePath.split('/').last;
+          final extractedText = PdfStatementParserService.extractText(bytes);
+          final parsedStatement =
+              PdfStatementParserService.parseText(extractedText, fileName);
+
+          if (parsedStatement.transactions.isNotEmpty && mounted) {
+            unawaited(
+              context.push(
+                RouteNames.imports,
+                extra: {
+                  'filePath': filePath,
+                  'fileName': fileName,
+                },
+              ),
+            );
+            return;
+          }
+
+          // PDF sem lista de fatura (ex.: comprovante único de Pix em PDF):
+          // tenta extrair como comprovante compartilhado usando o texto do PDF.
+          if (extractedText.trim().isNotEmpty) {
+            await _ingestAndRoute(
+              subject: payload.subject,
+              text: extractedText,
+              fileName: fileName,
+              mimeType: payload.mimeType,
+            );
+            return;
+          }
+        }
+      } catch (_) {
+        // Segue para fallback padrão abaixo.
+      }
+    }
+
+    await _ingestAndRoute(
       subject: payload.subject,
       text: payload.bestText,
       fileName: payload.fileName,

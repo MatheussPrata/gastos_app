@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -16,7 +17,14 @@ import 'package:gastos_app/features/transactions/models/transaction_models.dart'
 import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
 
 class ImportStatementPage extends ConsumerStatefulWidget {
-  const ImportStatementPage({super.key});
+  const ImportStatementPage({
+    super.key,
+    this.initialFilePath,
+    this.initialFileName,
+  });
+
+  final String? initialFilePath;
+  final String? initialFileName;
 
   @override
   ConsumerState<ImportStatementPage> createState() =>
@@ -30,6 +38,22 @@ class _ImportStatementPageState extends ConsumerState<ImportStatementPage> {
   List<ImportedTransaction> _transactions = [];
   String? _defaultPaymentMethod;
   String? _defaultCreditCardId;
+
+  @override
+  void initState() {
+    super.initState();
+    // Ensure default categories are seeded before importing.
+    Future(() => ref.read(categoriesListProvider.notifier).loadCategories());
+    final initialPath = widget.initialFilePath;
+    if (initialPath != null && initialPath.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _loadFromFilePath(
+          initialPath,
+          widget.initialFileName ?? initialPath.split('/').last,
+        );
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,8 +125,9 @@ class _ImportStatementPageState extends ConsumerState<ImportStatementPage> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Selecione um arquivo .ofx ou .csv gerado pelo seu banco '
-                    '(Nubank, Inter, Itaú, Bradesco, Santander, Banco do Brasil).',
+                    'Selecione um arquivo .ofx, .csv ou .pdf (fatura de cartão) '
+                    'gerado pelo seu banco (Mercado Pago, Nubank, Inter, Itaú, '
+                    'Bradesco, Santander, Banco do Brasil).',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14),
                   ),
@@ -425,19 +450,58 @@ class _ImportStatementPageState extends ConsumerState<ImportStatementPage> {
     );
   }
 
+  Future<void> _loadFromFilePath(String path, String name) async {
+    setState(() => _parsing = true);
+    try {
+      final file = File(path);
+      if (!await file.exists()) {
+        _showError('Arquivo compartilhado não encontrado.');
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      await _parseAndEnrich(bytes, name);
+    } catch (e) {
+      _showError('Erro ao ler arquivo: $e');
+    } finally {
+      if (mounted) setState(() => _parsing = false);
+    }
+  }
+
+  Future<void> _parseAndEnrich(Uint8List bytes, String name) async {
+    final service = ref.read(statementImportServiceProvider);
+    final parsed = service.parseFile(bytes, name);
+
+    final existing = await ref.read(transactionsListProvider.future);
+    final categories = ref.read(categoriesListProvider).value ?? const [];
+    final enriched = await service.enrich(
+      parsed,
+      existingTransactions: existing,
+      categories: categories,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _result = enriched;
+      _transactions = enriched.transactions;
+    });
+  }
+
   Future<void> _pickFile() async {
     setState(() => _parsing = true);
     try {
       final picked = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['ofx', 'csv'],
+        allowedExtensions: ['ofx', 'csv', 'pdf'],
         withData: true,
       );
 
       if (picked == null || picked.files.isEmpty) return;
 
       final file = picked.files.first;
-      final bytes = file.bytes;
+      Uint8List? bytes = file.bytes;
+      if (bytes == null && file.path != null) {
+        bytes = await File(file.path!).readAsBytes();
+      }
       final name = file.name;
 
       if (bytes == null) {
@@ -445,25 +509,11 @@ class _ImportStatementPageState extends ConsumerState<ImportStatementPage> {
         return;
       }
 
-      final service = ref.read(statementImportServiceProvider);
-      final parsed = service.parseFile(Uint8List.fromList(bytes), name);
-
-      final existing = await ref.read(transactionsListProvider.future);
-      final categories = ref.read(categoriesListProvider).value ?? const [];
-      final enriched = await service.enrich(
-        parsed,
-        existingTransactions: existing,
-        categories: categories,
-      );
-
-      setState(() {
-        _result = enriched;
-        _transactions = enriched.transactions;
-      });
+      await _parseAndEnrich(Uint8List.fromList(bytes), name);
     } catch (e) {
       _showError('Erro ao ler arquivo: $e');
     } finally {
-      setState(() => _parsing = false);
+      if (mounted) setState(() => _parsing = false);
     }
   }
 
@@ -509,13 +559,6 @@ class _ImportStatementPageState extends ConsumerState<ImportStatementPage> {
       t.currentInstallment != null &&
       t.totalInstallments != null &&
       t.totalInstallments! >= 2;
-
-  @override
-  void initState() {
-    super.initState();
-    // Ensure default categories are seeded before importing.
-    Future(() => ref.read(categoriesListProvider.notifier).loadCategories());
-  }
 }
 
 class _ImportItemTile extends StatelessWidget {

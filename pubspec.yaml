@@ -58,8 +58,9 @@ dependencies:
   mobile_scanner: ^5.2.3
   html: ^0.15.4
 
-  # File picker for imports
+  # File picker & PDF text extraction for imports
   file_picker: ^8.1.2
+  syncfusion_flutter_pdf: ^27.1.58
 
   # Connectivity
   connectivity_plus: ^6.0.3

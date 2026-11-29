@@ -11,6 +11,7 @@ import 'package:gastos_app/features/imports/services/csv_parser_service.dart';
 import 'package:gastos_app/features/imports/services/duplicate_detector_service.dart';
 import 'package:gastos_app/features/imports/services/installment_description_parser.dart';
 import 'package:gastos_app/features/imports/services/ofx_parser_service.dart';
+import 'package:gastos_app/features/imports/services/pdf_statement_parser_service.dart';
 import 'package:gastos_app/features/transactions/models/transaction_models.dart';
 import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
 import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
@@ -34,6 +35,7 @@ class StatementImportService {
     final lower = path.toLowerCase();
     if (lower.endsWith('.ofx')) return 'ofx';
     if (lower.endsWith('.csv')) return 'csv';
+    if (lower.endsWith('.pdf')) return 'pdf';
     return '';
   }
 
@@ -45,11 +47,13 @@ class StatementImportService {
         return OfxParserService.parse(bytes, fileName);
       case 'csv':
         return CsvParserService.parse(bytes, fileName);
+      case 'pdf':
+        return PdfStatementParserService.parse(bytes, fileName);
       default:
         return StatementImportResult(
           fileName: fileName,
           fileType: 'unknown',
-          warnings: const ['Formato de arquivo não suportado. Use .ofx ou .csv.'],
+          warnings: const ['Formato de arquivo não suportado. Use .ofx, .csv ou .pdf.'],
         );
     }
   }

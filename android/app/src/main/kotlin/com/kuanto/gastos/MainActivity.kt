@@ -319,12 +319,48 @@ class MainActivity : FlutterActivity() {
         val mimeType = intent.type ?: "text/plain"
         val streamUri = extractStreamUri(intent)
         val fileName = streamUri?.let { resolveDisplayName(it) } ?: ""
+        val filePath = streamUri?.let { copyStreamToCache(it, fileName, mimeType) } ?: ""
         return mapOf(
             "subject" to subject,
             "text" to text,
             "mimeType" to mimeType,
             "fileName" to fileName,
+            "filePath" to filePath,
         )
+    }
+
+    private fun copyStreamToCache(uri: Uri, fileName: String, mimeType: String): String? {
+        return try {
+            val dir = java.io.File(cacheDir, "shared_imports")
+            if (!dir.exists()) dir.mkdirs()
+            val safeName = fileName
+                .ifBlank {
+                    if (mimeType == "application/pdf") "shared_${System.currentTimeMillis()}.pdf"
+                    else "shared_${System.currentTimeMillis()}.bin"
+                }
+                .replace(Regex("""[^a-zA-Z0-9._-]"""), "_")
+            val outFile = java.io.File(dir, "${System.currentTimeMillis()}_$safeName")
+            val maxBytes = 10L * 1024L * 1024L // 10 MB
+            var total = 0L
+            contentResolver.openInputStream(uri)?.use { input ->
+                outFile.outputStream().use { output ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        total += read
+                        if (total > maxBytes) {
+                            outFile.delete()
+                            return null
+                        }
+                        output.write(buffer, 0, read)
+                    }
+                }
+            } ?: return null
+            outFile.absolutePath
+        } catch (_: Exception) {
+            null
+        }
     }
 
     @Suppress("DEPRECATION")

@@ -175,7 +175,7 @@ class SettingsDrawer extends ConsumerWidget {
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.upload_file),
-                    title: const Text('Importar extrato OFX/CSV'),
+                    title: const Text('Importar extrato / fatura (OFX, CSV, PDF)'),
                     subtitle: const Text('Importe faturas e extratos bancários'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {

@@ -10,12 +10,14 @@ class SharedContentPayload {
     this.text,
     this.mimeType,
     this.fileName,
+    this.filePath,
   });
 
   final String? subject;
   final String? text;
   final String? mimeType;
   final String? fileName;
+  final String? filePath;
 
   factory SharedContentPayload.fromMap(Map<dynamic, dynamic> map) {
     return SharedContentPayload(
@@ -23,6 +25,7 @@ class SharedContentPayload {
       text: map['text'] as String?,
       mimeType: map['mimeType'] as String?,
       fileName: map['fileName'] as String?,
+      filePath: map['filePath'] as String?,
     );
   }
 
@@ -32,6 +35,7 @@ class SharedContentPayload {
       'text': text,
       'mimeType': mimeType,
       'fileName': fileName,
+      'filePath': filePath,
     };
   }
 

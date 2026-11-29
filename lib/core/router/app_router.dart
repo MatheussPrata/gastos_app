@@ -206,7 +206,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RouteNames.imports,
-        builder: (context, state) => const ImportStatementPage(),
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return ImportStatementPage(
+            initialFilePath: extra?['filePath'] as String?,
+            initialFileName: extra?['fileName'] as String?,
+          );
+        },
       ),
       GoRoute(
         path: RouteNames.captureReview,
