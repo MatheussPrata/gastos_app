@@ -16,6 +16,7 @@ import 'package:gastos_app/features/capture_notifications/provider/captured_tran
 import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
 import 'package:gastos_app/features/dashboard/data/dashboard_snapshot.dart';
 import 'package:gastos_app/features/dashboard/ui/widgets/balance_sparkline.dart';
+import 'package:gastos_app/features/dashboard/ui/widgets/monthly_forecast_card.dart';
 import 'package:gastos_app/features/dashboard/ui/widgets/settings_drawer.dart';
 import 'package:gastos_app/features/dashboard/ui/widgets/upcoming_bills.dart';
 import 'package:gastos_app/features/planning/models/planning_models.dart';
@@ -233,6 +234,7 @@ class DashboardPage extends ConsumerWidget {
             ),
             const Deferred(child: _SparklineSection()),
             const Deferred(child: _BudgetBarSection()),
+            const Deferred(child: MonthlyForecastCard()),
           ],
         ),
       ),

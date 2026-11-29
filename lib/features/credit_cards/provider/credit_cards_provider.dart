@@ -112,14 +112,18 @@ final cardCategorySpendingProvider = FutureProvider.family<Map<String, double>,
   );
 });
 
-/// Invoice forecast for the upcoming 6 months.
+/// Selected forecast horizon (6 or 12 months) for the credit cards dashboard.
+final forecastHorizonProvider = StateProvider<int>((ref) => 6);
+
+/// Invoice forecast for the upcoming months using the current [forecastHorizonProvider].
 final cardForecastProvider = FutureProvider.family<List<InvoiceForecast>,
     ({String? cardId, DateTime startMonth})>((ref, params) async {
+  final horizon = ref.watch(forecastHorizonProvider);
   final repo = ref.watch(creditCardsRepositoryProvider);
   return repo.getFutureInvoicesForecast(
     cardId: params.cardId,
     startMonth: params.startMonth,
-    numberOfMonths: 6,
+    numberOfMonths: horizon,
   );
 });
 

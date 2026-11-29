@@ -14,6 +14,8 @@ import 'package:gastos_app/core/sync/sync_service.dart';
 import 'package:gastos_app/core/utils/formatters.dart';
 import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
 import 'package:gastos_app/features/credit_cards/repository/credit_cards_repository.dart';
+import 'package:gastos_app/features/receipts/models/receipt_price_analytics.dart';
+import 'package:gastos_app/features/receipts/provider/receipt_price_analytics_provider.dart';
 import 'package:gastos_app/features/reports/ui/pages/reports_page.dart';
 import 'package:gastos_app/features/transactions/models/transaction_models.dart';
 import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
@@ -449,6 +451,17 @@ void main() {
             selectedMonthProvider.overrideWith((_) => selectedMonth),
             transactionsRepositoryProvider.overrideWithValue(mockTxRepo),
             creditCardsRepositoryProvider.overrideWithValue(mockCardsRepo),
+            receiptPriceAnalyticsProvider.overrideWith(
+              (_) async => const ReceiptPriceAnalytics(
+                totalReceiptsAnalyzed: 0,
+                totalItemsAnalyzed: 0,
+                personalInflationPercent: 0,
+                productHistories: [],
+                topProductsBySpend: [],
+                topProductsByFrequency: [],
+                establishmentRankings: [],
+              ),
+            ),
           ],
           child: const MaterialApp(home: ReportsPage()),
         ),

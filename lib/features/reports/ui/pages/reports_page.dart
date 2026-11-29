@@ -9,6 +9,7 @@ import 'package:gastos_app/core/theme/app_theme.dart';
 import 'package:gastos_app/core/utils/formatters.dart';
 import 'package:gastos_app/core/widgets/empty_state.dart';
 import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
+import 'package:gastos_app/features/receipts/provider/receipt_price_analytics_provider.dart';
 import 'package:gastos_app/features/transactions/models/transaction_models.dart';
 import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
 
@@ -117,6 +118,8 @@ class ReportsPage extends ConsumerWidget {
               allStats: monthlyStatsAsync.valueOrNull ?? const [],
               statsLoading: monthlyStatsAsync.isLoading,
             ),
+            const _SectionTitle('Histórico de Preços'),
+            const _PriceHistoryBanner(),
             const _SectionTitle('Saldo ao longo do tempo'),
             _BalanceLineChart(
               period: period,
@@ -517,6 +520,102 @@ class _SectionTitle extends StatelessWidget {
             .textTheme
             .titleMedium
             ?.copyWith(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+class _PriceHistoryBanner extends ConsumerWidget {
+  const _PriceHistoryBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final analyticsAsync = ref.watch(receiptPriceAnalyticsProvider);
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: InkWell(
+        onTap: () => context.push(RouteNames.priceHistory),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: analyticsAsync.when(
+            loading: () => const SizedBox(
+              height: 64,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (_, __) => Row(
+              children: [
+                Icon(Icons.receipt_long, color: scheme.primary),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Histórico de Preços e Inflação Pessoal (NFC-e)',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.grey),
+              ],
+            ),
+            data: (analytics) {
+              final hasData = analytics.totalReceiptsAnalyzed > 0;
+              final inflation = analytics.personalInflationPercent;
+              final inflationColor = inflation > 0
+                  ? Colors.red.shade700
+                  : (inflation < 0 ? Colors.green.shade700 : Colors.grey.shade700);
+
+              return Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withOpacity(0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.receipt_long, color: scheme.primary),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Histórico de Preços e Inflação Pessoal (NFC-e)',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        if (hasData)
+                          Text(
+                            'Inflação pessoal: '
+                            '${inflation >= 0 ? '+' : ''}${inflation.toStringAsFixed(1)}%',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: inflationColor,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          )
+                        else
+                          Text(
+                            'Toque para ver a evolução dos preços dos seus cupons.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, color: Colors.grey),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }

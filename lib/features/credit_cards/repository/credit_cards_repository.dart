@@ -398,12 +398,22 @@ class CreditCardsRepository {
       double invoiceTotal = 0.0;
       bool isPaid = false;
       int count = 0;
+      double committedInstallments = 0.0;
+      double otherSpent = 0.0;
 
       if (cardId != null) {
-        spent = await getCardSpentForMonth(cardId, m);
+        final txs = await getCardTransactions(cardId, month: m);
+        for (final tx in txs) {
+          if (!tx.isExpense) continue;
+          if (tx.isInstallment) {
+            committedInstallments += tx.amount;
+          } else {
+            otherSpent += tx.amount;
+          }
+        }
+        spent = committedInstallments + otherSpent;
         invoiceTotal = await getCardInvoiceAmount(cardId, m);
         isPaid = await isInvoicePaid(cardId, m);
-        final txs = await getCardTransactions(cardId, month: m);
         count = txs.length;
       } else {
         final cards = await getCreditCards();
@@ -412,8 +422,17 @@ class CreditCardsRepository {
         final allTxs = await getAllCardTransactions(month: m);
         count = allTxs.length;
 
+        for (final tx in allTxs) {
+          if (!tx.isExpense) continue;
+          if (tx.isInstallment) {
+            committedInstallments += tx.amount;
+          } else {
+            otherSpent += tx.amount;
+          }
+        }
+        spent = committedInstallments + otherSpent;
+
         for (final c in cards) {
-          spent += await getCardSpentForMonth(c.id, m);
           invoiceTotal += invoices[c.id] ?? 0.0;
         }
         isPaid = cards.isNotEmpty && cards.every((c) => paids[c.id] == true);
@@ -425,6 +444,8 @@ class CreditCardsRepository {
         invoiceTotal: invoiceTotal,
         isPaid: isPaid,
         transactionCount: count,
+        committedInstallments: committedInstallments,
+        otherSpent: otherSpent,
       ));
     }
 

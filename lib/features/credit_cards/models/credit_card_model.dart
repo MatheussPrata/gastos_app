@@ -94,12 +94,20 @@ class InvoiceForecast {
   final bool isPaid;
   final int transactionCount;
 
+  /// Sum of installment expenses (isInstallment == true) in this invoice cycle.
+  final double committedInstallments;
+
+  /// Sum of non-installment expenses in this invoice cycle.
+  final double otherSpent;
+
   const InvoiceForecast({
     required this.month,
     required this.spent,
     required this.invoiceTotal,
     required this.isPaid,
     this.transactionCount = 0,
+    this.committedInstallments = 0.0,
+    this.otherSpent = 0.0,
   });
 
   /// The effective invoice amount: greater between manual total and recorded spent.

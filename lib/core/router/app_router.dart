@@ -15,6 +15,7 @@ import 'package:gastos_app/features/home_widgets/ui/pages/widgets_settings_page.
 import 'package:gastos_app/features/navigation/ui/pages/main_shell_page.dart';
 import 'package:gastos_app/features/receipts/models/receipt_models.dart';
 import 'package:gastos_app/features/receipts/ui/pages/receipt_detail_page.dart';
+import 'package:gastos_app/features/receipts/ui/pages/receipt_price_history_page.dart';
 import 'package:gastos_app/features/receipts/ui/pages/receipt_review_page.dart';
 import 'package:gastos_app/features/receipts/ui/pages/receipt_scanner_page.dart';
 import 'package:gastos_app/features/recurring/ui/pages/recurring_form_page.dart';
@@ -47,6 +48,7 @@ class RouteNames {
   static const String receiptScanner = '/receipt/scanner';
   static const String receiptReview = '/receipt/review';
   static const String receiptDetail = '/receipt/detail';
+  static const String priceHistory = '/price-history';
   static const String imports = '/imports';
   static const String captureReview = '/capture/review';
 }
@@ -203,6 +205,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             transactionId: extra?['transactionId'] as String?,
           );
         },
+      ),
+      GoRoute(
+        path: RouteNames.priceHistory,
+        builder: (context, state) => const ReceiptPriceHistoryPage(),
       ),
       GoRoute(
         path: RouteNames.imports,

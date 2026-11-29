@@ -203,4 +203,119 @@ void main() {
       expect(totalSpent, equals(450.0));
     });
   });
+
+  group('CreditCardsRepository - Projeção de Faturas e Parcelas', () {
+    late AppDatabase db;
+    late _MockSyncService syncService;
+    late CreditCardsRepository repo;
+
+    setUp(() async {
+      db = AppDatabase.forTesting(NativeDatabase.memory());
+      syncService = _MockSyncService();
+      when(() => syncService.push()).thenAnswer((_) async => const SyncOutcome());
+      when(() => syncService.tombstone(any(), any())).thenAnswer((_) async {});
+      when(() => syncService.clearTombstone(any(), any()))
+          .thenAnswer((_) async {});
+
+      repo = CreditCardsRepository(database: db, syncService: syncService);
+
+      await repo.createCreditCard(const CreditCardItem(
+        id: 'card-1',
+        name: 'Nubank',
+        color: 0xFF8A05BE,
+        closingDay: 25,
+        dueDay: 5,
+        limitAmount: 5000.0,
+      ));
+    });
+
+    tearDown(() async => db.close());
+
+    test('getFutureInvoicesForecast separa parcelas comprometidas e outros gastos em 12 meses', () async {
+      final startMonth = DateTime(2026, 11, 1);
+      const groupId = 'installment-group-1';
+
+      // Parcelado em 3x: nov, dez, jan
+      await db.into(db.transactions).insert(TransactionsCompanion.insert(
+        id: 'tx-parc-1',
+        userId: 'u1',
+        amount: 100.0,
+        description: 'TV Parcelada',
+        date: DateTime(2026, 11, 10),
+        creditCardId: const Value('card-1'),
+        isInstallment: const Value(true),
+        installmentNumber: const Value(1),
+        totalInstallments: const Value(3),
+        installmentGroupId: const Value(groupId),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ));
+
+      await db.into(db.transactions).insert(TransactionsCompanion.insert(
+        id: 'tx-parc-2',
+        userId: 'u1',
+        amount: 100.0,
+        description: 'TV Parcelada',
+        date: DateTime(2026, 12, 10),
+        creditCardId: const Value('card-1'),
+        isInstallment: const Value(true),
+        installmentNumber: const Value(2),
+        totalInstallments: const Value(3),
+        installmentGroupId: const Value(groupId),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ));
+
+      await db.into(db.transactions).insert(TransactionsCompanion.insert(
+        id: 'tx-parc-3',
+        userId: 'u1',
+        amount: 100.0,
+        description: 'TV Parcelada',
+        date: DateTime(2027, 1, 10),
+        creditCardId: const Value('card-1'),
+        isInstallment: const Value(true),
+        installmentNumber: const Value(3),
+        totalInstallments: const Value(3),
+        installmentGroupId: const Value(groupId),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ));
+
+      // Gasto avulso em dezembro
+      await db.into(db.transactions).insert(TransactionsCompanion.insert(
+        id: 'tx-avulso',
+        userId: 'u1',
+        amount: 250.0,
+        description: 'Presente',
+        date: DateTime(2026, 12, 15),
+        creditCardId: const Value('card-1'),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ));
+
+      final forecast = await repo.getFutureInvoicesForecast(
+        cardId: 'card-1',
+        startMonth: startMonth,
+        numberOfMonths: 12,
+      );
+
+      expect(forecast.length, equals(12));
+
+      final nov = forecast.firstWhere((f) => f.month == DateTime(2026, 11, 1));
+      final dec = forecast.firstWhere((f) => f.month == DateTime(2026, 12, 1));
+      final jan = forecast.firstWhere((f) => f.month == DateTime(2027, 1, 1));
+
+      expect(nov.spent, equals(100.0));
+      expect(nov.committedInstallments, equals(100.0));
+      expect(nov.otherSpent, equals(0.0));
+
+      expect(dec.spent, equals(350.0));
+      expect(dec.committedInstallments, equals(100.0));
+      expect(dec.otherSpent, equals(250.0));
+
+      expect(jan.spent, equals(100.0));
+      expect(jan.committedInstallments, equals(100.0));
+      expect(jan.otherSpent, equals(0.0));
+    });
+  });
 }

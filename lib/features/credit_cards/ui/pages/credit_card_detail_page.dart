@@ -5,10 +5,14 @@ import 'package:gastos_app/core/utils/formatters.dart';
 import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
 import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
 import 'package:gastos_app/features/credit_cards/repository/credit_cards_repository.dart';
+import 'package:gastos_app/features/credit_cards/services/credit_card_invoice_payment_service.dart';
 import 'package:gastos_app/features/credit_cards/ui/pages/credit_card_form_page.dart';
+import 'package:gastos_app/features/credit_cards/ui/widgets/advance_installments_bottom_sheet.dart';
 import 'package:gastos_app/features/credit_cards/ui/widgets/credit_card_visual.dart';
 import 'package:gastos_app/features/credit_cards/utils/credit_card_cycle_helper.dart';
+import 'package:gastos_app/features/dashboard/provider/monthly_spending_forecast_provider.dart';
 import 'package:gastos_app/features/planning/provider/planning_provider.dart';
+import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
 import 'package:gastos_app/features/planning/ui/planning_ui_helpers.dart';
 import 'package:gastos_app/features/receipts/ui/receipt_navigation.dart';
 
@@ -77,6 +81,153 @@ class _CreditCardDetailPageState extends ConsumerState<CreditCardDetailPage> {
         setState(() => _card = refreshed);
       }
     }
+  }
+
+  Future<void> _togglePaidStatus(double invoiceAmount, bool currentPaid) async {
+    final service = CreditCardInvoicePaymentService();
+
+    if (!currentPaid) {
+      final result = await _showMarkPaidDialog(invoiceAmount);
+      if (result == null || !mounted) return;
+
+      await service.markInvoicePaid(
+        cardId: _card.id,
+        cardName: _card.name,
+        month: _selectedMonth,
+        amount: invoiceAmount,
+        generateTransaction: result.generateTransaction,
+        paymentMethod: result.paymentMethod,
+      );
+    } else {
+      final linkedId = await service.getLinkedPaymentTransactionId(
+        _card.id,
+        _selectedMonth,
+      );
+      var deleteLinked = true;
+      if (linkedId != null && mounted) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Remover movimentação?'),
+            content: const Text(
+              'Uma movimentação de pagamento foi gerada para esta fatura. '
+              'Deseja removê-la do extrato?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Manter'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Remover'),
+              ),
+            ],
+          ),
+        );
+        deleteLinked = confirmed == true;
+      }
+
+      await service.unmarkInvoicePaid(
+        cardId: _card.id,
+        month: _selectedMonth,
+        deleteLinkedTransaction: deleteLinked,
+      );
+    }
+
+    _invalidateAfterPaymentToggle();
+  }
+
+  void _invalidateAfterPaymentToggle() {
+    ref
+      ..invalidate(creditCardsProvider)
+      ..invalidate(cardInvoicePaidProvider(
+        (cardId: _card.id, month: _selectedMonth),
+      ))
+      ..invalidate(cardsWithSpentProvider)
+      ..invalidate(cardForecastProvider(
+        (cardId: _card.id, startMonth: _selectedMonth),
+      ))
+      ..invalidate(monthTransactionsProvider)
+      ..invalidate(monthlySpendingForecastProvider);
+  }
+
+  Future<_MarkPaidResult?> _showMarkPaidDialog(double invoiceAmount) async {
+    const paymentMethods = ['Pix', 'Débito', 'Dinheiro', 'Transferência'];
+    var generateTransaction = true;
+    var paymentMethod = paymentMethods.first;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Marcar Fatura como Paga'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${_card.name} • ${planningMonthLabel(_selectedMonth)}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Valor da fatura: ${CurrencyFormatter.format(invoiceAmount)}',
+                  style: const TextStyle(fontSize: 16),
+                ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Gerar movimentação no extrato'),
+                  value: generateTransaction,
+                  onChanged: (value) {
+                    setDialogState(() => generateTransaction = value);
+                  },
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Forma de pagamento:',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final method in paymentMethods)
+                      ChoiceChip(
+                        label: Text(method),
+                        selected: paymentMethod == method,
+                        onSelected: (selected) {
+                          if (selected) {
+                            setDialogState(() => paymentMethod = method);
+                          }
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Confirmar'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return null;
+    return _MarkPaidResult(
+      generateTransaction: generateTransaction,
+      paymentMethod: paymentMethod,
+    );
   }
 
   Future<void> _openInvoiceDialog({
@@ -366,16 +517,7 @@ class _CreditCardDetailPageState extends ConsumerState<CreditCardDetailPage> {
               ),
               const SizedBox(width: 8),
               InkWell(
-                onTap: () async {
-                  final repo = ref.read(creditCardsRepositoryProvider);
-                  await repo.setInvoicePaid(_card.id, _selectedMonth, !isPaid);
-                  ref
-                    ..invalidate(cardInvoicePaidProvider(
-                      (cardId: _card.id, month: _selectedMonth),
-                    ))
-                    ..invalidate(cardsWithSpentProvider)
-                    ..invalidate(cardForecastProvider);
-                },
+                onTap: () => _togglePaidStatus(effectiveInvoice, isPaid),
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
                   padding:
@@ -772,13 +914,34 @@ class _CreditCardDetailPageState extends ConsumerState<CreditCardDetailPage> {
                               ? '${DateFormatter.formatDayMonthYear(tx.date)} • Parcela ${tx.installmentNumber}/${tx.totalInstallments}'
                               : DateFormatter.formatDayMonthYear(tx.date),
                         ),
-                        trailing: Text(
-                          CurrencyFormatter.format(tx.amount),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: AppColors.expense,
-                          ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              CurrencyFormatter.format(tx.amount),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                                color: AppColors.expense,
+                              ),
+                            ),
+                            if (tx.isInstallment &&
+                                tx.totalInstallments > 1 &&
+                                tx.installmentGroupId != null) ...[
+                              const SizedBox(width: 4),
+                              IconButton(
+                                icon: const Icon(Icons.fast_forward, size: 20),
+                                tooltip: 'Adiantar parcelas',
+                                color: AppColors.primary,
+                                onPressed: () => showAdvanceInstallmentsBottomSheet(
+                                  context: context,
+                                  card: _card,
+                                  invoiceMonth: _selectedMonth,
+                                  transaction: tx,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                         onTap: () => openTransactionOrReceipt(
                           context,
@@ -796,4 +959,14 @@ class _CreditCardDetailPageState extends ConsumerState<CreditCardDetailPage> {
       ),
     );
   }
+}
+
+class _MarkPaidResult {
+  const _MarkPaidResult({
+    required this.generateTransaction,
+    required this.paymentMethod,
+  });
+
+  final bool generateTransaction;
+  final String paymentMethod;
 }

@@ -2,13 +2,13 @@
 
 > Documento de referência com possíveis evoluções para o app **Kuanto** (`gastos_flutter` + `gastos-backend`), baseado no estado atual do projeto (offline-first com sync, cartões com ciclo de fatura, NFC-e do PR com itens, planejamento/orçamentos, metas, recorrentes automáticas, compartilhamento, relatórios e widgets Android).
 >
-> **Última atualização:** 2026-11-28
+> **Última atualização:** 2026-11-29
 
 ---
 
 ## 1. Evolução de Recursos Existentes
 
-- [ ] **1. Histórico de preços e "Inflação Pessoal" via NFC-e**
+- [x] **1. Histórico de preços e "Inflação Pessoal" via NFC-e**
   - **Impacto:** Alto | **Esforço:** Médio
   - **Descrição:** Cruzar os itens individuais já extraídos e salvos nos cupons fiscais (`receipts` + itens) ao longo dos meses.
   - **Valor:** Mostrar a variação de preço de um mesmo produto no mercado habitual, onde o usuário pagou mais barato e um ranking dos produtos/estabelecimentos onde mais gasta.
@@ -18,7 +18,7 @@
   - **Descrição:** Evoluir o parser atual focado em SEFAZ-PR (`nfce_pr_parser_service.dart`) para uma arquitetura com estratégia por UF (`NfceParserStrategy`), identificada pela URL do QR Code, com fallback genérico.
   - **Valor:** Essencial para publicação na Play Store atendendo usuários de todo o Brasil.
 
-- [ ] **3. Cartão de crédito: parcelamentos futuros e projeção de faturas**
+- [x] **3. Cartão de crédito: parcelamentos futuros e projeção de faturas**
   - **Impacto:** Alto | **Esforço:** Médio
   - **Descrição:** Exibir uma linha do tempo das próximas 6 a 12 faturas mostrando o valor já comprometido com parcelas antes mesmo dos gastos do mês, além de permitir adiantar parcelas e marcar fatura como paga gerando a movimentação correspondente.
 
@@ -54,7 +54,7 @@
 
 ## 3. Inteligência e Planejamento Financeiro
 
-- [ ] **10. Previsão de fechamento do mês ("Quanto posso gastar por dia")**
+- [x] **10. Previsão de fechamento do mês ("Quanto posso gastar por dia")**
   - **Impacto:** Alto | **Esforço:** Baixo–Médio
   - **Descrição:** Card no Dashboard calculando `(Receitas previstas + Saldo) − (Contas fixas/recorrentes pendentes + Faturas + Metas)` dividido pelos dias restantes do mês, resultando no limite diário seguro.
 
@@ -74,9 +74,9 @@
 
 ## 4. Polimento, Segurança e Experiência
 
-- [ ] **14. Bloqueio por Biometria + Modo Privacidade (ocultar valores)**
+- [ ] **14. ~~Bloqueio por Biometria~~ + Modo Privacidade (ocultar valores)** *(Biometria fora de questão por enquanto)*
   - **Impacto:** Alto | **Esforço:** Baixo
-  - **Descrição:** Proteção com impressão digital/FaceID ao abrir o app (`local_auth`) e botão de "olho" no Dashboard (ou gesto de chacoalhar) para mascarar valores em público.
+  - **Descrição:** Botão de "olho" no Dashboard (ou gesto de chacoalhar) para mascarar valores em público. **Nota:** o bloqueio por biometria (`local_auth` / impressão digital / FaceID) está **fora de questão por enquanto**.
 
 - [ ] **15. Anexo de comprovantes / fotos na transação**
   - **Impacto:** Médio | **Esforço:** Médio
@@ -90,6 +90,6 @@
 
 ## Sugestão de Priorização Inicial (Top 3 Custo-Benefício)
 
-1. **Previsão de saldo / "Quanto posso gastar por dia" + Projeção de faturas futuras** *(itens 10 e 3)* — aproveita dados já existentes no banco, sem depender de integrações externas.
-2. **Histórico de preços dos itens de NFC-e** *(item 1)* — valoriza um diferencial raro que o app já possui.
-3. **Biometria + Modo Privacidade** *(item 14)* — implementação rápida com alta percepção de qualidade para a Play Store.
+1. ~~**Previsão de saldo / "Quanto posso gastar por dia" + Projeção de faturas futuras** *(itens 10 e 3)*~~ — **Concluído.**
+2. ~~**Histórico de preços dos itens de NFC-e** *(item 1)*~~ — **Concluído.**
+3. **Modo Privacidade (ocultar valores)** *(item 14 — sem biometria; biometria fora de questão por enquanto)*.

@@ -9,11 +9,16 @@ import 'package:gastos_app/features/categories/utils/category_icons.dart';
 import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
 import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
 import 'package:gastos_app/features/credit_cards/repository/credit_cards_repository.dart';
+import 'package:gastos_app/features/credit_cards/services/credit_card_invoice_payment_service.dart';
 import 'package:gastos_app/features/credit_cards/ui/pages/credit_card_detail_page.dart';
 import 'package:gastos_app/features/credit_cards/ui/pages/credit_card_form_page.dart';
+import 'package:gastos_app/features/credit_cards/ui/widgets/advance_installments_bottom_sheet.dart';
 import 'package:gastos_app/features/credit_cards/ui/widgets/credit_card_visual.dart';
+import 'package:gastos_app/features/credit_cards/ui/widgets/invoice_forecast_timeline.dart';
 import 'package:gastos_app/features/credit_cards/utils/credit_card_cycle_helper.dart';
+import 'package:gastos_app/features/dashboard/provider/monthly_spending_forecast_provider.dart';
 import 'package:gastos_app/features/planning/provider/planning_provider.dart';
+import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
 import 'package:gastos_app/features/planning/ui/planning_ui_helpers.dart';
 import 'package:gastos_app/features/receipts/ui/receipt_navigation.dart';
 import 'package:gastos_app/features/transactions/ui/pages/transaction_form_page.dart';
@@ -206,14 +211,149 @@ class _CreditCardsPageState extends ConsumerState<CreditCardsPage> {
     CreditCardItem card,
     DateTime month,
     bool currentPaid,
+    double invoiceAmount,
   ) async {
-    final repo = ref.read(creditCardsRepositoryProvider);
-    await repo.setInvoicePaid(card.id, month, !currentPaid);
+    final service = CreditCardInvoicePaymentService();
 
+    if (!currentPaid) {
+      final result = await _showMarkPaidDialog(card, month, invoiceAmount);
+      if (result == null || !mounted) return;
+
+      await service.markInvoicePaid(
+        cardId: card.id,
+        cardName: card.name,
+        month: month,
+        amount: invoiceAmount,
+        generateTransaction: result.generateTransaction,
+        paymentMethod: result.paymentMethod,
+      );
+    } else {
+      final linkedId = await service.getLinkedPaymentTransactionId(card.id, month);
+      var deleteLinked = true;
+      if (linkedId != null && mounted) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Remover movimentação?'),
+            content: const Text(
+              'Uma movimentação de pagamento foi gerada para esta fatura. '
+              'Deseja removê-la do extrato?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Manter'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Remover'),
+              ),
+            ],
+          ),
+        );
+        deleteLinked = confirmed == true;
+      }
+
+      await service.unmarkInvoicePaid(
+        cardId: card.id,
+        month: month,
+        deleteLinkedTransaction: deleteLinked,
+      );
+    }
+
+    _invalidateAfterPaymentToggle(card.id, month);
+  }
+
+  void _invalidateAfterPaymentToggle(String cardId, DateTime month) {
     ref
-      ..invalidate(cardInvoicePaidProvider((cardId: card.id, month: month)))
+      ..invalidate(creditCardsProvider)
+      ..invalidate(cardInvoicePaidProvider((cardId: cardId, month: month)))
       ..invalidate(cardsWithSpentProvider)
-      ..invalidate(cardForecastProvider);
+      ..invalidate(cardForecastProvider((cardId: cardId, startMonth: month)))
+      ..invalidate(monthTransactionsProvider)
+      ..invalidate(monthlySpendingForecastProvider);
+  }
+
+  Future<_MarkPaidResult?> _showMarkPaidDialog(
+    CreditCardItem card,
+    DateTime month,
+    double invoiceAmount,
+  ) async {
+    const paymentMethods = ['Pix', 'Débito', 'Dinheiro', 'Transferência'];
+    var generateTransaction = true;
+    var paymentMethod = paymentMethods.first;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Marcar Fatura como Paga'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${card.name} • ${planningMonthLabel(month)}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Valor da fatura: ${CurrencyFormatter.format(invoiceAmount)}',
+                  style: const TextStyle(fontSize: 16),
+                ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Gerar movimentação no extrato'),
+                  value: generateTransaction,
+                  onChanged: (value) {
+                    setDialogState(() => generateTransaction = value);
+                  },
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Forma de pagamento:',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final method in paymentMethods)
+                      ChoiceChip(
+                        label: Text(method),
+                        selected: paymentMethod == method,
+                        onSelected: (selected) {
+                          if (selected) {
+                            setDialogState(() => paymentMethod = method);
+                          }
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Confirmar'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return null;
+    return _MarkPaidResult(
+      generateTransaction: generateTransaction,
+      paymentMethod: paymentMethod,
+    );
   }
 
   @override
@@ -501,7 +641,7 @@ class _CreditCardsPageState extends ConsumerState<CreditCardsPage> {
             ),
             const SizedBox(width: 8),
             InkWell(
-              onTap: () => _togglePaidStatus(card, month, isPaid),
+              onTap: () => _togglePaidStatus(card, month, isPaid, effectiveInvoice),
               borderRadius: BorderRadius.circular(8),
               child: Container(
                 padding:
@@ -847,10 +987,6 @@ class _CreditCardsPageState extends ConsumerState<CreditCardsPage> {
   }
 
   Widget _buildForecastSection(String? cardId, DateTime startMonth) {
-    final forecastAsync = ref.watch(cardForecastProvider(
-      (cardId: cardId, startMonth: startMonth),
-    ));
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -867,88 +1003,9 @@ class _CreditCardsPageState extends ConsumerState<CreditCardsPage> {
           ],
         ),
         const SizedBox(height: 8),
-        forecastAsync.when(
-          loading: () => const Center(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: CircularProgressIndicator(),
-            ),
-          ),
-          error: (e, _) => Text('Erro ao calcular previsão: $e'),
-          data: (forecastList) {
-            return SizedBox(
-              height: 110,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: forecastList.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final item = forecastList[index];
-                  final isCurrentMonth = index == 0;
-
-                  return Container(
-                    width: 130,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: isCurrentMonth
-                          ? AppColors.primary.withOpacity(0.08)
-                          : Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isCurrentMonth
-                            ? AppColors.primary
-                            : Colors.grey.shade300,
-                        width: isCurrentMonth ? 1.5 : 1.0,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              planningMonthLabel(item.month),
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: isCurrentMonth
-                                    ? AppColors.primary
-                                    : Colors.black87,
-                              ),
-                            ),
-                            if (item.isPaid)
-                              const Icon(Icons.check_circle,
-                                  size: 14, color: AppColors.income),
-                          ],
-                        ),
-                        Text(
-                          CurrencyFormatter.format(item.effectiveTotal),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: item.effectiveTotal > 0
-                                ? AppColors.expense
-                                : Colors.grey,
-                          ),
-                        ),
-                        Text(
-                          item.transactionCount > 0
-                              ? '${item.transactionCount} lançamentos'
-                              : 'Sem lançamentos',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            );
-          },
+        InvoiceForecastTimeline(
+          cardId: cardId,
+          startMonth: startMonth,
         ),
       ],
     );
@@ -1314,20 +1371,42 @@ class _CreditCardsPageState extends ConsumerState<CreditCardsPage> {
                              ? '${DateFormatter.formatDayMonthYear(tx.date)} • Parcela ${tx.installmentNumber}/${tx.totalInstallments}'
                              : DateFormatter.formatDayMonthYear(tx.date),
                        ),
-                       trailing: Text(
-                         CurrencyFormatter.format(tx.amount),
-                         style: const TextStyle(
-                           fontWeight: FontWeight.bold,
-                           fontSize: 15,
-                           color: AppColors.expense,
-                         ),
-                       ),
-                       onTap: () => openTransactionOrReceipt(
-                         context,
-                         ref,
-                         transactionId: tx.id,
-                         receiptId: tx.receiptId,
-                       ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              CurrencyFormatter.format(tx.amount),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                                color: AppColors.expense,
+                              ),
+                            ),
+                            if (card != null &&
+                                tx.isInstallment &&
+                                tx.totalInstallments > 1 &&
+                                tx.installmentGroupId != null) ...[
+                              const SizedBox(width: 4),
+                              IconButton(
+                                icon: const Icon(Icons.fast_forward, size: 20),
+                                tooltip: 'Adiantar parcelas',
+                                color: AppColors.primary,
+                                onPressed: () => showAdvanceInstallmentsBottomSheet(
+                                  context: context,
+                                  card: card,
+                                  invoiceMonth: month,
+                                  transaction: tx,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        onTap: () => openTransactionOrReceipt(
+                          context,
+                          ref,
+                          transactionId: tx.id,
+                          receiptId: tx.receiptId,
+                        ),
                     ),
                   ),
               ],
@@ -1337,4 +1416,14 @@ class _CreditCardsPageState extends ConsumerState<CreditCardsPage> {
       ],
     );
   }
+}
+
+class _MarkPaidResult {
+  const _MarkPaidResult({
+    required this.generateTransaction,
+    required this.paymentMethod,
+  });
+
+  final bool generateTransaction;
+  final String paymentMethod;
 }
