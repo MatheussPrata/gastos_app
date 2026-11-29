@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gastos_app/core/router/app_router.dart';
 import 'package:gastos_app/core/widgets/empty_state.dart';
+import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
 import 'package:gastos_app/features/categories/models/category_models.dart' as cat;
 import 'package:gastos_app/features/categories/provider/categories_provider.dart';
 import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
@@ -10,6 +11,7 @@ import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.
 import 'package:gastos_app/features/planning/models/planning_models.dart';
 import 'package:gastos_app/features/planning/provider/planning_provider.dart';
 import 'package:gastos_app/features/planning/repository/planning_repository.dart';
+import 'package:gastos_app/features/quick_entry/ui/widgets/quick_entry_bottom_sheet.dart';
 import 'package:gastos_app/features/receipts/ui/receipt_navigation.dart';
 import 'package:gastos_app/features/transactions/models/transaction_models.dart';
 import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
@@ -91,6 +93,17 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       appBar: AppBar(
         title: Text(widget.categoryName ?? 'Transações'),
         actions: [
+          const _CaptureReviewBadgeButton(),
+          IconButton(
+            icon: const Icon(Icons.bolt),
+            tooltip: 'Lançamento rápido',
+            onPressed: () => showQuickEntryBottomSheet(context),
+          ),
+          IconButton(
+            icon: const Icon(Icons.upload_file),
+            tooltip: 'Importar extrato OFX/CSV',
+            onPressed: () => context.push(RouteNames.imports),
+          ),
           transactionsAsync.maybeWhen(
             data: (all) {
               final filtered = _filter(all);
@@ -276,5 +289,25 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
             );
       }
     }
+  }
+}
+
+class _CaptureReviewBadgeButton extends ConsumerWidget {
+  const _CaptureReviewBadgeButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final countAsync = ref.watch(pendingCapturesCountProvider);
+    final count = countAsync.valueOrNull ?? 0;
+
+    return IconButton(
+      icon: Badge(
+        isLabelVisible: count > 0,
+        label: Text('$count'),
+        child: const Icon(Icons.fact_check_outlined),
+      ),
+      tooltip: 'Capturas pendentes',
+      onPressed: () => context.push(RouteNames.captureReview),
+    );
   }
 }

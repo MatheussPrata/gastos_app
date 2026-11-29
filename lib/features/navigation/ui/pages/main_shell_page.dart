@@ -8,6 +8,7 @@ import 'package:gastos_app/core/notifications/notification_permission_service.da
 import 'package:gastos_app/core/notifications/notification_permissions_provider.dart';
 import 'package:gastos_app/core/router/app_router.dart';
 import 'package:gastos_app/core/sync/sync_provider.dart';
+import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
 import 'package:gastos_app/features/credit_cards/ui/pages/credit_cards_page.dart';
 import 'package:gastos_app/features/dashboard/ui/pages/dashboard_page.dart';
 import 'package:gastos_app/features/home_widgets/models/home_widget_models.dart';
@@ -179,6 +180,9 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
       await TransactionReminderService.instance
           .syncAllFromDatabase(db.AppDatabase());
 
+      // Sincroniza capturas bancárias de forma não-bloqueante (Android only).
+      unawaited(_syncBankCaptures());
+
       if (mounted) {
         final now = DateTime.now();
         for (final scope in BudgetScope.values) {
@@ -227,6 +231,17 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
       }
     } catch (_) {
       // Offline or not configured: local data continues to work.
+    }
+  }
+
+  Future<void> _syncBankCaptures() async {
+    try {
+      final service = ref.read(bankNotificationChannelServiceProvider);
+      final enabled = await service.isCaptureEnabled();
+      if (!enabled) return;
+      await syncPendingBankNotifications(ref);
+    } catch (_) {
+      // Falha silenciosa: o usuário pode sincronizar manualmente.
     }
   }
 

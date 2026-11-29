@@ -9,6 +9,8 @@ import 'package:gastos_app/core/router/app_router.dart';
 import 'package:gastos_app/core/theme/app_theme.dart';
 import 'package:gastos_app/core/utils/formatters.dart';
 import 'package:gastos_app/features/auth/provider/auth_provider.dart';
+import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
+import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
 import 'package:gastos_app/features/categories/models/category_models.dart';
 import 'package:gastos_app/features/categories/provider/categories_provider.dart';
 import 'package:gastos_app/features/receipts/provider/receipts_provider.dart';
@@ -46,12 +48,26 @@ class TransactionFormPage extends ConsumerStatefulWidget {
   final String? transactionId;
   final bool isEditing;
   final bool? initialIsExpense;
+  final String? initialDescription;
+  final double? initialAmount;
+  final DateTime? initialDate;
+  final String? initialCategoryId;
+  final String? initialPaymentMethod;
+  final String? initialCreditCardId;
+  final CapturedTransaction? capturedTransaction;
 
   const TransactionFormPage({
     super.key,
     this.transactionId,
     required this.isEditing,
     this.initialIsExpense,
+    this.initialDescription,
+    this.initialAmount,
+    this.initialDate,
+    this.initialCategoryId,
+    this.initialPaymentMethod,
+    this.initialCreditCardId,
+    this.capturedTransaction,
   });
 
   @override
@@ -81,10 +97,43 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
   @override
   void initState() {
     super.initState();
+    final capture = widget.capturedTransaction;
     if (widget.isEditing && widget.transactionId != null) {
       _loadTransaction();
-    } else if (widget.initialIsExpense != null) {
-      _isExpense = widget.initialIsExpense!;
+    } else if (capture != null) {
+      _isExpense = capture.isExpense;
+      _descriptionController.text = capture.description;
+      if (capture.amount > 0) {
+        _amountController.text = FormHelper.formatForInput(capture.amount);
+      }
+      _date = capture.transactionDate;
+      if (capture.paymentMethod != null &&
+          PaymentMethods.all.contains(capture.paymentMethod)) {
+        _paymentMethod = capture.paymentMethod!;
+      }
+    } else {
+      if (widget.initialIsExpense != null) {
+        _isExpense = widget.initialIsExpense!;
+      }
+      if (widget.initialDescription != null) {
+        _descriptionController.text = widget.initialDescription!;
+      }
+      if (widget.initialAmount != null && widget.initialAmount! > 0) {
+        _amountController.text = FormHelper.formatForInput(widget.initialAmount!);
+      }
+      if (widget.initialDate != null) {
+        _date = widget.initialDate!;
+      }
+      if (widget.initialCategoryId != null) {
+        _categoryId = widget.initialCategoryId;
+      }
+      if (widget.initialPaymentMethod != null &&
+          PaymentMethods.all.contains(widget.initialPaymentMethod)) {
+        _paymentMethod = widget.initialPaymentMethod!;
+      }
+      if (widget.initialCreditCardId != null) {
+        _creditCardId = widget.initialCreditCardId;
+      }
     }
   }
 
@@ -192,6 +241,16 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
           updatedAt: now,
         );
         await repository.createTransaction(transaction);
+
+        // Se veio de uma captura bancária, marca o rascunho como confirmado.
+        final capture = widget.capturedTransaction;
+        if (capture != null) {
+          await ref
+              .read(capturedTransactionsRepositoryProvider)
+              .markConfirmed(capture.id);
+          ref.invalidate(pendingCapturesProvider);
+          ref.invalidate(pendingCapturesCountProvider);
+        }
 
         if (_isRecurring) {
           final recurring = RecurringTransaction(

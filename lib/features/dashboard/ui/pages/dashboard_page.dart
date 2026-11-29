@@ -12,6 +12,7 @@ import 'package:gastos_app/core/theme/app_theme.dart';
 import 'package:gastos_app/core/utils/formatters.dart';
 import 'package:gastos_app/core/widgets/deferred.dart';
 import 'package:gastos_app/features/auth/provider/auth_provider.dart';
+import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
 import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
 import 'package:gastos_app/features/dashboard/data/dashboard_snapshot.dart';
 import 'package:gastos_app/features/dashboard/ui/widgets/balance_sparkline.dart';
@@ -20,6 +21,7 @@ import 'package:gastos_app/features/dashboard/ui/widgets/upcoming_bills.dart';
 import 'package:gastos_app/features/planning/models/planning_models.dart';
 import 'package:gastos_app/features/planning/provider/planning_provider.dart';
 import 'package:gastos_app/features/planning/repository/planning_repository.dart';
+import 'package:gastos_app/features/quick_entry/ui/widgets/quick_entry_bottom_sheet.dart';
 import 'package:gastos_app/features/receipts/ui/receipt_navigation.dart';
 import 'package:gastos_app/features/transactions/models/transaction_models.dart';
 import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
@@ -81,6 +83,12 @@ class DashboardPage extends ConsumerWidget {
         ),
         title: Text('Olá, ${user?.username ?? 'Usuário'}'),
         actions: [
+          const _CaptureReviewBadgeButton(),
+          IconButton(
+            icon: const Icon(Icons.bolt),
+            tooltip: 'Lançamento rápido',
+            onPressed: () => showQuickEntryBottomSheet(context),
+          ),
           IconButton(
             icon: const Icon(Icons.qr_code_scanner),
             tooltip: 'Ler cupom fiscal',
@@ -412,6 +420,27 @@ class _BudgetBar extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Botão da AppBar que leva para revisão de capturas quando há pendentes.
+class _CaptureReviewBadgeButton extends ConsumerWidget {
+  const _CaptureReviewBadgeButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final countAsync = ref.watch(pendingCapturesCountProvider);
+    final count = countAsync.valueOrNull ?? 0;
+
+    return IconButton(
+      icon: Badge(
+        isLabelVisible: count > 0,
+        label: Text('$count'),
+        child: const Icon(Icons.fact_check_outlined),
+      ),
+      tooltip: 'Capturas pendentes',
+      onPressed: () => context.push(RouteNames.captureReview),
     );
   }
 }

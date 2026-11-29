@@ -7,6 +7,7 @@ import 'package:gastos_app/core/sync/sync_provider.dart';
 import 'package:gastos_app/core/theme/app_theme.dart';
 import 'package:gastos_app/features/auth/provider/auth_provider.dart';
 import 'package:gastos_app/features/auth/repository/auth_repository.dart';
+import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
 import 'package:gastos_app/features/navigation/provider/navigation_provider.dart';
 import 'package:gastos_app/features/settings/ui/widgets/theme_color_picker.dart';
 import 'package:gastos_app/features/sharing/provider/sharing_provider.dart';
@@ -173,11 +174,50 @@ class SettingsDrawer extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
+                    leading: const Icon(Icons.upload_file),
+                    title: const Text('Importar extrato OFX/CSV'),
+                    subtitle: const Text('Importe faturas e extratos bancários'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.push(RouteNames.imports);
+                    },
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
                     leading: const Icon(Icons.flag_outlined),
                     title: const Text('Metas'),
                     subtitle: const Text('Objetivos e quanto falta para alcançar'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push(RouteNames.goals),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Seção Captura inteligente
+            const Text('Captura inteligente',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.notifications_active_outlined),
+                    title: const Text('Notificações bancárias (Android)'),
+                    subtitle: const Text(
+                      'Criar rascunhos a partir de notificações bancárias',
+                    ),
+                    trailing: _CaptureToggle(),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.fact_check_outlined),
+                    title: const Text('Capturas pendentes'),
+                    subtitle: const Text('Revisar e confirmar rascunhos'),
+                    trailing: _PendingCapturesBadge(),
+                    onTap: () => context.push(RouteNames.captureReview),
                   ),
                 ],
               ),
@@ -372,5 +412,46 @@ class SettingsDrawer extends ConsumerWidget {
         SnackBar(content: Text(error), backgroundColor: Colors.red),
       );
     }
+  }
+}
+
+class _CaptureToggle extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabledAsync = ref.watch(bankCaptureEnabledProvider);
+    return enabledAsync.when(
+      loading: () => const SizedBox(
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+      error: (_, __) => const Icon(Icons.error_outline, color: Colors.red),
+      data: (enabled) => Switch(
+        value: enabled,
+        onChanged: (value) => ref
+            .read(bankCaptureEnabledProvider.notifier)
+            .setEnabled(value),
+      ),
+    );
+  }
+}
+
+class _PendingCapturesBadge extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final countAsync = ref.watch(pendingCapturesCountProvider);
+    final count = countAsync.valueOrNull ?? 0;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (count > 0)
+          Badge(
+            label: Text('$count'),
+            child: const Icon(Icons.chevron_right),
+          )
+        else
+          const Icon(Icons.chevron_right),
+      ],
+    );
   }
 }

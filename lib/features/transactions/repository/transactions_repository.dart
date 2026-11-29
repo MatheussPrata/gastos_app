@@ -44,6 +44,7 @@ class TransactionsRepository {
         installmentNumber: t.installmentNumber,
         totalInstallments: t.totalInstallments,
         installmentGroupId: t.installmentGroupId,
+        isPaid: t.isPaid,
         notes: t.notes,
         ownerId: t.ownerId,
         partnerSynced: t.partnerSynced,
@@ -70,6 +71,7 @@ class TransactionsRepository {
       installmentNumber: Value(t.installmentNumber),
       totalInstallments: Value(t.totalInstallments),
       installmentGroupId: Value(t.installmentGroupId),
+      isPaid: Value(t.isPaid),
       notes: Value(t.notes),
       ownerId: Value(t.ownerId),
       partnerSynced: Value(t.partnerSynced),
@@ -151,6 +153,56 @@ class TransactionsRepository {
   }
 
   // ---------------------------------------------------------------- writes
+
+  /// Creates an installment group preserving the base description.
+  ///
+  /// [baseDate] is the date of [currentInstallment]. Installments 1 through
+  /// [currentInstallment] are marked as paid, the remaining ones as pending.
+  Future<List<Transaction>> createInstallmentGroup({
+    required Transaction base,
+    required DateTime baseDate,
+    required int currentInstallment,
+    required int totalInstallments,
+  }) async {
+    assert(
+      currentInstallment >= 1 &&
+          currentInstallment <= totalInstallments &&
+          totalInstallments >= 2,
+      'Invalid installment range',
+    );
+
+    final groupId = base.installmentGroupId ?? _uuid.v4();
+    final perInstallment = _roundToCents(base.amount / totalInstallments);
+    final created = <Transaction>[];
+
+    for (var i = 1; i <= totalInstallments; i++) {
+      final offset = i - currentInstallment;
+      final installmentDate = _addMonths(baseDate, offset);
+      final isPaid = i <= currentInstallment;
+
+      final installment = base.copyWith(
+        id: _uuid.v4(),
+        amount: perInstallment,
+        description: base.description,
+        date: installmentDate,
+        isInstallment: true,
+        installmentNumber: i,
+        totalInstallments: totalInstallments,
+        installmentGroupId: groupId,
+        isPaid: isPaid,
+      );
+
+      await _db
+          .into(_db.transactions)
+          .insert(_toCompanion(installment, synced: false));
+      created.add(installment);
+      unawaited(_scheduleReminder(installment, allowSameDayFallback: true));
+    }
+
+    unawaited(syncPendingTransactions());
+    HomeWidgetService.instance.scheduleSync();
+    return created;
+  }
 
   Future<List<Transaction>> createTransaction(Transaction transaction) async {
     final created = <Transaction>[];

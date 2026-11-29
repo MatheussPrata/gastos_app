@@ -84,6 +84,7 @@ class Transactions extends Table {
   IntColumn get installmentNumber => integer().withDefault(const Constant(1))();
   IntColumn get totalInstallments => integer().withDefault(const Constant(1))();
   TextColumn get installmentGroupId => text().nullable()();
+  BoolColumn get isPaid => boolean().withDefault(const Constant(true))();
   TextColumn get notes => text().nullable()();
   TextColumn get ownerId => text().nullable()();
   BoolColumn get partnerSynced =>
@@ -263,6 +264,29 @@ class ReceiptItems extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Transações capturadas automaticamente por notificações bancárias.
+/// Ficam pendentes de revisão/confirmacao pelo usuario.
+@DataClassName('PendingCapturedTransaction')
+class PendingCapturedTransactions extends Table {
+  TextColumn get id => text()();
+  TextColumn get source => text().withDefault(const Constant('notification'))();
+  TextColumn get packageName => text()();
+  TextColumn get bankName => text()();
+  RealColumn get amount => real()();
+  TextColumn get description => text()();
+  BoolColumn get isExpense => boolean().withDefault(const Constant(true))();
+  TextColumn get paymentMethod => text().nullable()();
+  DateTimeColumn get capturedAt => dateTime()();
+  DateTimeColumn get transactionDate => dateTime()();
+  TextColumn get rawTitle => text()();
+  TextColumn get rawText => text()();
+  TextColumn get fingerprint => text()();
+  TextColumn get status => text().withDefault(const Constant('pending'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Metas financeiras (ex.: juntar para uma viagem).
 @DataClassName('Goal')
 class Goals extends Table {
@@ -296,6 +320,7 @@ class Goals extends Table {
   Receipts,
   ReceiptItems,
   Goals,
+  PendingCapturedTransactions,
 ])
 class AppDatabase extends _$AppDatabase {
   factory AppDatabase() => _instance;
@@ -308,7 +333,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -316,6 +341,12 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
         },
         onUpgrade: (m, from, to) async {
+          if (from < 15) {
+            await m.createTable(pendingCapturedTransactions);
+          }
+          if (from < 14) {
+            await m.addColumn(transactions, transactions.isPaid);
+          }
           if (from < 2) {
             await m.addColumn(transactions, transactions.paymentMethod);
           }
@@ -434,6 +465,7 @@ class AppDatabase extends _$AppDatabase {
     return transaction(() async {
       await delete(receiptItems).go();
       await delete(receipts).go();
+      await delete(pendingCapturedTransactions).go();
       await delete(goals).go();
       await delete(budgetAlerts).go();
       await delete(budgetPlans).go();

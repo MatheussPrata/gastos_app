@@ -20,6 +20,7 @@ class Transaction with _$Transaction {
     @Default(1) int installmentNumber,
     @Default(1) int totalInstallments,
     String? installmentGroupId,
+    @Default(true) bool isPaid,
     String? notes,
     String? ownerId,
     @Default(false) bool partnerSynced,

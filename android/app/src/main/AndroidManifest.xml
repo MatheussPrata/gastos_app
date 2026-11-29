@@ -4,6 +4,8 @@
     <!-- Leitor de Cupom Fiscal via QR Code -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Reconhecimento de voz para lançamento rápido. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- Reagenda os lembretes depois de reiniciar o aparelho. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
@@ -124,6 +126,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- Serviço de captura de notificações bancárias (opt-in, 100% local). -->
+        <service
+            android:name=".notifications.BankNotificationService"
+            android:label="Kuanto - Captura Bancária"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Liga o roteamento de deep links do Flutter (go_router). -->
         <meta-data
             android:name="flutter_deeplinking_enabled"
@@ -144,6 +157,9 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
         </intent>
     </queries>
 </manifest>

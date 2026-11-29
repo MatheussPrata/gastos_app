@@ -6,6 +6,8 @@ import 'package:gastos_app/features/auth/ui/pages/forgot_password_page.dart';
 import 'package:gastos_app/features/auth/ui/pages/login_page.dart';
 import 'package:gastos_app/features/auth/ui/pages/register_page.dart';
 import 'package:gastos_app/features/auth/ui/pages/reset_password_page.dart';
+import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
+import 'package:gastos_app/features/capture_notifications/ui/pages/capture_review_page.dart';
 import 'package:gastos_app/features/categories/ui/pages/categories_page.dart';
 import 'package:gastos_app/features/categories/ui/pages/category_form_page.dart';
 import 'package:gastos_app/features/goals/ui/pages/goals_page.dart';
@@ -20,6 +22,7 @@ import 'package:gastos_app/features/recurring/ui/pages/recurring_page.dart';
 import 'package:gastos_app/features/settings/ui/pages/backup_page.dart';
 import 'package:gastos_app/features/settings/ui/pages/notification_settings_page.dart';
 import 'package:gastos_app/features/sharing/ui/pages/sharing_page.dart';
+import 'package:gastos_app/features/imports/ui/pages/import_statement_page.dart';
 import 'package:gastos_app/features/transactions/ui/pages/transaction_form_page.dart';
 import 'package:gastos_app/features/transactions/ui/pages/transactions_page.dart';
 
@@ -44,6 +47,8 @@ class RouteNames {
   static const String receiptScanner = '/receipt/scanner';
   static const String receiptReview = '/receipt/review';
   static const String receiptDetail = '/receipt/detail';
+  static const String imports = '/imports';
+  static const String captureReview = '/capture/review';
 }
 
 /// GoRouter provider with auth state listening
@@ -117,6 +122,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 transactionId: extra?['id'] as String?,
                 isEditing: extra?['isEditing'] as bool? ?? false,
                 initialIsExpense: extra?['isExpense'] as bool?,
+                capturedTransaction:
+                    extra?['capturedTransaction'] as CapturedTransaction?,
               );
             },
           ),
@@ -196,6 +203,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             transactionId: extra?['transactionId'] as String?,
           );
         },
+      ),
+      GoRoute(
+        path: RouteNames.imports,
+        builder: (context, state) => const ImportStatementPage(),
+      ),
+      GoRoute(
+        path: RouteNames.captureReview,
+        builder: (context, state) => const CaptureReviewPage(),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

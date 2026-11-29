@@ -58,6 +58,9 @@ dependencies:
   mobile_scanner: ^5.2.3
   html: ^0.15.4
 
+  # File picker for imports
+  file_picker: ^8.1.2
+
   # Connectivity
   connectivity_plus: ^6.0.3
 
