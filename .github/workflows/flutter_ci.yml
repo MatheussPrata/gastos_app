@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop, feat/auto-notification-listener ]
   pull_request:
     branches: [ main, develop ]
 
