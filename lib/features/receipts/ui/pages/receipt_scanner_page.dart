@@ -111,14 +111,14 @@ class _ReceiptScannerPageState extends ConsumerState<ReceiptScannerPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Cole o link completo retornado pelo QR Code da SEFAZ Paraná:',
+              'Cole o link completo retornado pelo QR Code da NFC-e (SEFAZ):',
               style: TextStyle(fontSize: 14),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: textController,
               decoration: const InputDecoration(
-                hintText: 'http://www.fazenda.pr.gov.br/nfce/qrcode?p=...',
+                hintText: 'https://www.fazenda.pr.gov.br/nfce/qrcode?p=...',
                 border: OutlineInputBorder(),
               ),
               maxLines: 3,
@@ -137,7 +137,7 @@ class _ReceiptScannerPageState extends ConsumerState<ReceiptScannerPage> {
               if (text.isNotEmpty) {
                 setState(() {
                   _isLoading = true;
-                  _statusMessage = 'Consultando dados na SEFAZ Paraná...';
+                  _statusMessage = 'Consultando dados na SEFAZ...';
                 });
                 _processUrl(text);
               }

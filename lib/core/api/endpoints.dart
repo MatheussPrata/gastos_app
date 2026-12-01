@@ -25,29 +25,6 @@ class ApiEndpoints {
 
   // Partner connections (sharing between two devices/accounts)
   static const String connections = '/connections';
-
-  // Transactions (baseUrl already includes /api)
-  static const String transactions = '/transactions';
-  static const String transactionsById = '/transactions/'; // + id
-  static const String transactionsStats = '/transactions/stats';
-
-  // Categories
-  static const String categories = '/categories';
-  static const String categoriesById = '/categories/'; // + id
-
-  // Credit Cards
-  static const String creditCards = '/credit-cards';
-  static const String creditCardsById = '/credit-cards/'; // + id
-
-  // Recurring
-  static const String recurring = '/recurring';
-  static const String recurringById = '/recurring/'; // + id
-
-  // Settings
-  static const String settings = '/settings';
-
-  // Backup
-  static const String backup = '/backup';
 }
 
 // Storage keys

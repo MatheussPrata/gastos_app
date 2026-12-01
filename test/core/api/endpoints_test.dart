@@ -11,10 +11,11 @@ void main() {
       ApiEndpoints.authRefresh,
       ApiEndpoints.authResetPassword,
       ApiEndpoints.sync,
+      ApiEndpoints.syncDeletions,
+      ApiEndpoints.syncStatus,
       ApiEndpoints.syncPartner,
       ApiEndpoints.connections,
-      ApiEndpoints.categories,
-      ApiEndpoints.transactions,
+      ApiEndpoints.health,
     ];
 
     for (final endpoint in endpoints) {

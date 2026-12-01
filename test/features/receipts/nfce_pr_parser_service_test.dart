@@ -435,5 +435,107 @@ void main() {
       expect(receipt.totalDiscount, closeTo(5.50, 0.001));
       expect(receipt.finalAmount, closeTo(24.50, 0.001));
     });
+
+    test('isSupportedNfceUrl aceita portais estaduais, SVRS e chNFe, rejeitando URLs invalidas', () {
+      expect(
+        NfcePrParserService.isSupportedNfceUrl(
+          'https://www.fazenda.pr.gov.br/nfce/qrcode?p=41261111222333000144650170000113981130039782|2|1|1|ABCD',
+        ),
+        isTrue,
+      );
+      expect(
+        NfcePrParserService.isSupportedNfceUrl(
+          'https://www.nfce.fazenda.sp.gov.br/NFCeConsultaPublica/Paginas/ConsultaQRCode.aspx?p=35261111222333000144650010000012341000012345|2|1|1|XYZ',
+        ),
+        isTrue,
+      );
+      expect(
+        NfcePrParserService.isSupportedNfceUrl(
+          'https://dfe-portal.svrs.rs.gov.br/Dfe/QrCodeNFce?p=43261111222333000144650010000012341000012345|2|1|1|XYZ',
+        ),
+        isTrue,
+      );
+      expect(
+        NfcePrParserService.isSupportedNfceUrl(
+          'https://portalsped.fazenda.mg.gov.br/portalnfce/sistema/qrcode.xhtml?chNFe=31261111222333000144650010000012341000012345',
+        ),
+        isTrue,
+      );
+      expect(
+        NfcePrParserService.isSupportedNfceUrl('https://google.com/search?q=nfce'),
+        isTrue, // contém nfce
+      );
+      expect(
+        NfcePrParserService.isSupportedNfceUrl('https://example.com/nota'),
+        isFalse,
+      );
+      expect(
+        NfcePrParserService.isSupportedNfceUrl('texto qualquer sem url'),
+        isFalse,
+      );
+    });
+
+    test('parseFromHtml extrai layout tabular generico de outro estado (ex. MG/SP)', () {
+      const genericStateHtml = r'''
+<html>
+<body>
+  <div id="conteudo">
+    <div id="nomeEmitente">PADARIA CENTRAL PAULISTA LTDA</div>
+    <div>CNPJ: 22.333.444/0001-55</div>
+    <div>Emissão: 01/12/2026 08:30:00</div>
+    <table class="itens">
+      <tr>
+        <th>Código</th>
+        <th>Descrição</th>
+        <th>Qtde</th>
+        <th>UN</th>
+        <th>Vl. Unit</th>
+        <th>Vl. Total</th>
+      </tr>
+      <tr>
+        <td>001</td>
+        <td>PAO FRANCES KG</td>
+        <td>Qtde.: 0,500</td>
+        <td>UN: KG</td>
+        <td>Vl. Unit.: 18,00</td>
+        <td>R$ 9,00</td>
+      </tr>
+      <tr>
+        <td>002</td>
+        <td>LEITE INTEGRAL 1L</td>
+        <td>Qtde.: 2</td>
+        <td>UN: UN</td>
+        <td>Vl. Unit.: 5,50</td>
+        <td>R$ 11,00</td>
+      </tr>
+    </table>
+    <table id="totais">
+      <tr><th>Valor total R$</th><td>20,00</td></tr>
+      <tr><th>Desconto R$</th><td>2,00</td></tr>
+      <tr><th>Valor a pagar R$</th><td>18,00</td></tr>
+    </table>
+    <div>Forma de pagamento: PIX</div>
+  </div>
+</body>
+</html>
+''';
+
+      final receipt = parser.parseFromHtml(genericStateHtml);
+
+      expect(receipt.establishmentName, 'PADARIA CENTRAL PAULISTA LTDA');
+      expect(receipt.establishmentCnpj, '22.333.444/0001-55');
+      expect(receipt.issueDate, DateTime(2026, 12, 1, 8, 30, 0));
+      expect(receipt.paymentMethod, PaymentMethods.pix);
+      expect(receipt.items.length, 2);
+      expect(receipt.items[0].name, 'PAO FRANCES KG');
+      expect(receipt.items[0].quantity, closeTo(0.5, 0.001));
+      expect(receipt.items[0].totalPrice, closeTo(9.00, 0.001));
+      expect(receipt.items[1].name, 'LEITE INTEGRAL 1L');
+      expect(receipt.items[1].totalPrice, closeTo(11.00, 0.001));
+      expect(receipt.subtotalAmount, closeTo(20.00, 0.001));
+      expect(receipt.discountAmount, closeTo(2.00, 0.001));
+      expect(receipt.totalDiscount, closeTo(2.00, 0.001));
+      expect(receipt.totalAmount, closeTo(18.00, 0.001));
+    });
   });
 }

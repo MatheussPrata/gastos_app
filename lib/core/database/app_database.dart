@@ -359,12 +359,13 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
+          await _createIndexes();
         },
         onUpgrade: (m, from, to) async {
           if (from < 15) {
@@ -487,8 +488,29 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(tags);
             await m.addColumn(transactions, transactions.tagId);
           }
+          if (from < 17) {
+            await _createIndexes();
+          }
         },
       );
+
+  Future<void> _createIndexes() async {
+    const statements = [
+      'CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions (date)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_category_id ON transactions (category_id)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_credit_card_id ON transactions (credit_card_id)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_tag_id ON transactions (tag_id)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_is_synced ON transactions (is_synced)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_installment_group_id ON transactions (installment_group_id)',
+      'CREATE INDEX IF NOT EXISTS idx_recurring_transactions_is_active ON recurring_transactions (is_active)',
+      'CREATE INDEX IF NOT EXISTS idx_recurring_transactions_next_due_date ON recurring_transactions (next_due_date)',
+      'CREATE INDEX IF NOT EXISTS idx_receipt_items_receipt_id ON receipt_items (receipt_id)',
+      'CREATE INDEX IF NOT EXISTS idx_pending_deletions_entity_type ON pending_deletions (entity_type)',
+    ];
+    for (final stmt in statements) {
+      await customStatement(stmt);
+    }
+  }
 
   // Clear all data (for logout)
   Future<void> clearAllData() {

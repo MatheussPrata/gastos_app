@@ -14,7 +14,7 @@ class NfceParseException implements Exception {
   String toString() => message;
 }
 
-/// Serviço de extração e análise de NFC-e do Paraná (SEFAZ-PR) e layouts compatíveis.
+/// Serviço de extração e análise de NFC-e (SEFAZ-PR e padrão nacional multi-estado).
 class NfcePrParserService {
   final Dio _dio;
   final Uuid _uuid;
@@ -36,14 +36,50 @@ class NfcePrParserService {
             ),
         _uuid = uuid ?? const Uuid();
 
+  /// Verifica se a URL aparenta ser um QR Code oficial de NFC-e de qualquer UF.
+  static bool isSupportedNfceUrl(String url) {
+    final cleanUrl = url.trim();
+    final uri = Uri.tryParse(cleanUrl);
+    if (uri == null ||
+        !(uri.scheme == 'http' || uri.scheme == 'https') ||
+        uri.host.isEmpty) {
+      return false;
+    }
+
+    final lower = cleanUrl.toLowerCase();
+    const knownTokens = [
+      'fazenda.',
+      'sefaz.',
+      'sef.',
+      'sefa.',
+      'receita.',
+      'nfce',
+      'qrcode',
+      'svrs.rs.gov.br',
+      'portaldadfe',
+      'portalsped',
+      'consultadfe',
+    ];
+    if (knownTokens.any(lower.contains)) return true;
+
+    final pParam = uri.queryParameters['p'];
+    if (pParam != null &&
+        (pParam.contains('|') || RegExp(r'\d{44}').hasMatch(pParam))) {
+      return true;
+    }
+    final chNfe = uri.queryParameters['chNFe'] ?? uri.queryParameters['chnfe'];
+    if (chNfe != null && RegExp(r'^\d{44}$').hasMatch(chNfe.trim())) {
+      return true;
+    }
+    return false;
+  }
+
   /// Busca a página da SEFAZ pela URL do QR Code e realiza o parsing.
   Future<Receipt> parseFromUrl(String url) async {
     final cleanUrl = url.trim();
-    if (!cleanUrl.toLowerCase().contains('fazenda.pr.gov.br') &&
-        !cleanUrl.toLowerCase().contains('nfce') &&
-        !cleanUrl.toLowerCase().contains('qrcode')) {
+    if (!isSupportedNfceUrl(cleanUrl)) {
       throw const NfceParseException(
-        'A URL informada não aparenta ser um QR Code de NFC-e do Paraná.',
+        'A URL informada não aparenta ser um QR Code de NFC-e válido.',
       );
     }
 
@@ -57,6 +93,14 @@ class NfcePrParserService {
           accessKey = parts[0].substring(0, 44);
         }
       }
+      accessKey ??= (() {
+        final ch = uri.queryParameters['chNFe'] ?? uri.queryParameters['chnfe'];
+        if (ch != null) {
+          final digits = ch.replaceAll(RegExp(r'\D'), '');
+          if (digits.length == 44) return digits;
+        }
+        return null;
+      })();
     } catch (_) {}
 
     try {
@@ -79,7 +123,7 @@ class NfcePrParserService {
       );
     } on DioException catch (e) {
       throw NfceParseException(
-        'Erro ao conectar com a SEFAZ-PR: ${e.message ?? 'Verifique sua conexão.'}',
+        'Erro ao conectar com a SEFAZ: ${e.message ?? 'Verifique sua conexão.'}',
       );
     }
   }
@@ -196,7 +240,7 @@ class NfcePrParserService {
       transactionId: '',
       establishmentName: establishmentName.isNotEmpty
           ? establishmentName
-          : 'Supermercado (NFC-e PR)',
+          : 'Estabelecimento (NFC-e)',
       establishmentCnpj: cnpj,
       issueDate: issueDate,
       totalAmount: finalAmount,
@@ -217,9 +261,12 @@ class NfcePrParserService {
       '.txtTopo',
       '#u20',
       '.txtNome',
+      '#nomeEmitente',
+      '.emitente .nome',
       'div#conteudo .header .txtTopo',
       '#conteudo .txtTopo',
       'table.linhaTopo .txtTopo',
+      'div.txtCenter b',
     ];
 
     for (final sel in candidateSelectors) {
@@ -230,13 +277,15 @@ class NfcePrParserService {
     }
 
     final allText = doc.body?.text ?? '';
-    final match =
-        RegExp(r'(?:Razão Social|Emitente):\s*([^\n\r]+)').firstMatch(allText);
+    final match = RegExp(
+      r'(?:Razão Social|Emitente|Nome Empresarial)\s*:?\s*([^\n\r]+)',
+      caseSensitive: false,
+    ).firstMatch(allText);
     if (match != null) {
       return _cleanText(match.group(1) ?? '');
     }
 
-    return 'Supermercado (PR)';
+    return 'Estabelecimento (NFC-e)';
   }
 
   String _extractCnpj(dom.Document doc) {
@@ -309,7 +358,9 @@ class NfcePrParserService {
 
     final totalsBox = doc.querySelector('#totalNota') ??
         doc.querySelector('table#totalNota') ??
-        doc.querySelector('.totalNota');
+        doc.querySelector('.totalNota') ??
+        doc.querySelector('#totais') ??
+        doc.querySelector('table.totais');
 
     void consumeLabel(String label, String value) {
       final normalized = _cleanText(label).toLowerCase();
@@ -521,7 +572,9 @@ class NfcePrParserService {
 
     final table = doc.querySelector('table#tabResult') ??
         doc.querySelector('table.tabResult') ??
-        doc.querySelector('#tabResult');
+        doc.querySelector('#tabResult') ??
+        doc.querySelector('table.toggable') ??
+        doc.querySelector('table[id*="Result"]');
     final rows = table?.querySelectorAll('tr') ?? doc.querySelectorAll('tr');
 
     var order = 0;
@@ -715,9 +768,19 @@ class NfcePrParserService {
         final cells = row.querySelectorAll('td, th');
         if (cells.length < 2) continue;
 
+        final titleCell = cells.cast<dom.Element?>().firstWhere(
+              (cell) =>
+                  cell != null &&
+                  _looksLikeProductName(_cleanText(cell.text)) &&
+                  !RegExp(r'^(?:un|kg|lt|ml|g|pc|cx|pt|fd)$', caseSensitive: false)
+                      .hasMatch(_cleanText(cell.text)),
+              orElse: () => null,
+            );
+        if (titleCell == null) continue;
+
         final item = _buildGenericItem(
           row,
-          cells.first,
+          titleCell,
           receiptId,
           items.length,
           now,
