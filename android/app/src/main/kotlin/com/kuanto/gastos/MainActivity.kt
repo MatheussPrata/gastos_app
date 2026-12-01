@@ -31,6 +31,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     private var shareMethodChannel: MethodChannel? = null
     private var pendingSharedPayload: Map<String, Any?>? = null
+    private var notificationListenerChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -184,6 +185,7 @@ class MainActivity : FlutterFragmentActivity() {
 
         setupSpeechChannel(flutterEngine)
         setupShareIntentChannel(flutterEngine)
+        setupNotificationListenerChannel(flutterEngine)
     }
 
     private fun setupSpeechChannel(flutterEngine: FlutterEngine) {
@@ -273,7 +275,43 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    private fun setupNotificationListenerChannel(flutterEngine: FlutterEngine) {
+        val channel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.kuanto.gastos/notifications_listener",
+        )
+        notificationListenerChannel = channel
+
+        KuantoNotificationListenerService.setLiveListener { payload ->
+            notificationListenerChannel?.invokeMethod("onNotificationCaptured", payload)
+        }
+
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "isEnabled" -> {
+                    result.success(
+                        KuantoNotificationListenerService.isNotificationAccessEnabled(applicationContext),
+                    )
+                }
+
+                "openSettings" -> {
+                    KuantoNotificationListenerService.openNotificationListenerSettings(this)
+                    result.success(true)
+                }
+
+                "consumePendingNotifications" -> {
+                    result.success(
+                        KuantoNotificationListenerService.consumePendingNotifications(applicationContext),
+                    )
+                }
+
+                else -> result.notImplemented()
+            }
+        }
+    }
+
     override fun onDestroy() {
+        KuantoNotificationListenerService.setLiveListener(null)
         speechHandler?.cancel()
         speechEventSink = null
         super.onDestroy()

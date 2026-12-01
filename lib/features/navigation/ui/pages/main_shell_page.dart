@@ -82,6 +82,7 @@ class _LazyIndexedStackState extends State<_LazyIndexedStack> {
 class _MainShellPageState extends ConsumerState<MainShellPage> {
   StreamSubscription<WidgetLaunchAction>? _widgetActionSub;
   StreamSubscription<SharedContentPayload>? _sharedContentSub;
+  StreamSubscription<ParsedBankNotification>? _bankNotificationSub;
 
   @override
   void initState() {
@@ -89,6 +90,7 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
     _widgetActionSub =
         HomeWidgetService.instance.actions.listen(_handleWidgetAction);
     _listenSharedContent();
+    _listenBankNotifications();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_consumeInitialWidgetAction());
       // Deixa a UI ler o banco local primeiro (offline-first).
@@ -98,6 +100,8 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
       });
       // Consome eventual comprovante compartilhado no cold start.
       unawaited(_consumeInitialSharedContent());
+      // Consome eventuais notificações bancárias enfileiradas em segundo plano.
+      unawaited(_consumePendingBankNotifications());
     });
   }
 
@@ -105,6 +109,7 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
   void dispose() {
     unawaited(_widgetActionSub?.cancel());
     unawaited(_sharedContentSub?.cancel());
+    unawaited(_bankNotificationSub?.cancel());
     super.dispose();
   }
 
@@ -249,6 +254,29 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
       );
     } catch (_) {
       // Fallback silencioso fora do Android/emuladores sem plugin.
+    }
+  }
+
+  void _listenBankNotifications() {
+    try {
+      final service = ref.read(notificationListenerChannelServiceProvider);
+      _bankNotificationSub = service.onNotificationCaptured.listen(
+        (notification) {
+          if (!mounted) return;
+          unawaited(ingestBankNotification(ref, notification));
+        },
+        onError: (_) {},
+      );
+    } catch (_) {
+      // Fallback silencioso fora do Android/emuladores sem plugin.
+    }
+  }
+
+  Future<void> _consumePendingBankNotifications() async {
+    try {
+      await consumePendingBankNotifications(ref);
+    } catch (_) {
+      // Falha silenciosa fora do Android.
     }
   }
 

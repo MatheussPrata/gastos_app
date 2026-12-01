@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
 import 'package:gastos_app/features/capture_notifications/repository/captured_transactions_repository.dart';
 import 'package:gastos_app/features/capture_notifications/services/bank_notification_parser.dart';
+import 'package:gastos_app/features/capture_notifications/services/notification_listener_channel_service.dart';
 import 'package:gastos_app/features/capture_notifications/services/share_capture_channel_service.dart';
 import 'package:gastos_app/features/categories/repository/categories_repository.dart';
 import 'package:gastos_app/features/imports/services/category_suggestion_service.dart';
@@ -20,6 +21,16 @@ export 'package:gastos_app/features/capture_notifications/repository/captured_tr
 final shareCaptureChannelServiceProvider =
     Provider<ShareCaptureChannelService>((ref) {
   return ShareCaptureChannelService();
+});
+
+final notificationListenerChannelServiceProvider =
+    Provider<NotificationListenerChannelService>((ref) {
+  return NotificationListenerChannelService();
+});
+
+final notificationListenerEnabledProvider = FutureProvider<bool>((ref) async {
+  final service = ref.watch(notificationListenerChannelServiceProvider);
+  return service.isEnabled();
 });
 
 final capturedTransactionsRepositoryProvider =
@@ -88,6 +99,38 @@ Future<CapturedTransaction?> ingestSharedContent(
     ref.invalidate(pendingCapturesCountProvider);
   }
   return saved;
+}
+
+/// Faz o parse de uma notificação bancária capturada em segundo plano e
+/// persiste em [PendingCapturedTransactions] respeitando deduplicação por fingerprint.
+Future<CapturedTransaction?> ingestBankNotification(
+  WidgetRef ref,
+  ParsedBankNotification notification,
+) async {
+  final parser = ref.read(bankNotificationParserProvider);
+  final repository = ref.read(capturedTransactionsRepositoryProvider);
+
+  final parsed = parser.parse(notification);
+  if (parsed == null) return null;
+
+  final saved = await repository.insertIfNew(parsed);
+  if (saved != null) {
+    ref.invalidate(pendingCapturesProvider);
+    ref.invalidate(pendingCapturesCountProvider);
+  }
+  return saved;
+}
+
+/// Consome notificações bancárias enfileiradas no nativo enquanto o app estava fechado.
+Future<int> consumePendingBankNotifications(WidgetRef ref) async {
+  final service = ref.read(notificationListenerChannelServiceProvider);
+  final pending = await service.consumePendingNotifications();
+  var count = 0;
+  for (final notification in pending) {
+    final saved = await ingestBankNotification(ref, notification);
+    if (saved != null) count++;
+  }
+  return count;
 }
 
 /// Confirma um rascunho em 1 toque, criando uma [Transaction] real.

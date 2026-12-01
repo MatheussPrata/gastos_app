@@ -7,6 +7,7 @@ import 'package:gastos_app/core/database/app_database.dart' as db;
 import 'package:gastos_app/core/notifications/notification_permission_service.dart';
 import 'package:gastos_app/core/notifications/notification_permissions_provider.dart';
 import 'package:gastos_app/core/theme/app_theme.dart';
+import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
 import 'package:gastos_app/features/planning/services/notification_service.dart';
 import 'package:gastos_app/features/transactions/services/transaction_reminder_service.dart';
 import 'package:gastos_app/features/transactions/utils/reminder_schedule.dart';
@@ -75,6 +76,7 @@ class _NotificationSettingsPageState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       ref.invalidate(notificationPermissionsProvider);
+      ref.invalidate(notificationListenerEnabledProvider);
       unawaited(
         TransactionReminderService.instance
             .syncAllFromDatabase(db.AppDatabase()),
@@ -144,6 +146,8 @@ class _NotificationSettingsPageState
         padding: const EdgeInsets.all(16),
         children: [
           const _PermissionsSection(),
+          const SizedBox(height: 12),
+          const _AutoCaptureListenerCard(),
           const SizedBox(height: 12),
           Card(
             child: ListTile(
@@ -229,6 +233,74 @@ class _NotificationSettingsPageState
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AutoCaptureListenerCard extends ConsumerWidget {
+  const _AutoCaptureListenerCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabledAsync = ref.watch(notificationListenerEnabledProvider);
+    final isEnabled = enabledAsync.valueOrNull ?? false;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  isEnabled
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_paused_outlined,
+                  color: isEnabled ? AppColors.income : AppColors.primary,
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Captura automática de bancos',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Switch(
+                  value: isEnabled,
+                  onChanged: (_) async {
+                    await ref
+                        .read(notificationListenerChannelServiceProvider)
+                        .openSettings();
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              isEnabled
+                  ? 'Ativa em segundo plano. Notificações de apps bancários viram rascunhos em "Comprovantes".'
+                  : 'Inativa. Ative o acesso às notificações no Android para capturar gastos bancários automaticamente.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            if (!isEnabled) ...[
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.tonalIcon(
+                  onPressed: () async {
+                    await ref
+                        .read(notificationListenerChannelServiceProvider)
+                        .openSettings();
+                  },
+                  icon: const Icon(Icons.settings_outlined, size: 18),
+                  label: const Text('Conceder permissão'),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

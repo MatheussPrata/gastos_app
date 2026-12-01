@@ -39,7 +39,12 @@ class CaptureReviewPage extends ConsumerWidget {
               itemCount: captures.length + 1,
               itemBuilder: (context, index) {
                 if (index == 0) {
-                  return _buildInstructionsCard(context, ref);
+                  return Column(
+                    children: [
+                      _buildAutoCaptureBanner(context, ref),
+                      _buildInstructionsCard(context, ref),
+                    ],
+                  );
                 }
                 final capture = captures[index - 1];
                 return _CaptureCard(
@@ -125,6 +130,60 @@ class CaptureReviewPage extends ConsumerWidget {
     if (confirmed == true) {
       await discardCapturedTransaction(ref, captureId: capture.id);
     }
+  }
+
+  Widget _buildAutoCaptureBanner(BuildContext context, WidgetRef ref) {
+    final enabledAsync = ref.watch(notificationListenerEnabledProvider);
+    final isEnabled = enabledAsync.valueOrNull ?? false;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: isEnabled
+          ? AppColors.income.withOpacity(0.08)
+          : AppColors.warning.withOpacity(0.1),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Icon(
+              isEnabled ? Icons.check_circle_outline : Icons.notifications_off_outlined,
+              color: isEnabled ? AppColors.income : AppColors.warning,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isEnabled
+                        ? 'Captura automática em segundo plano ativa'
+                        : 'Captura automática em segundo plano inativa',
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    isEnabled
+                        ? 'Notificações bancárias serão convertidas em rascunhos.'
+                        : 'Conceda acesso às notificações para capturar gastos automaticamente.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            if (!isEnabled)
+              TextButton(
+                onPressed: () async {
+                  await ref
+                      .read(notificationListenerChannelServiceProvider)
+                      .openSettings();
+                  ref.invalidate(notificationListenerEnabledProvider);
+                },
+                child: const Text('Ativar'),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildInstructionsCard(BuildContext context, WidgetRef ref) {

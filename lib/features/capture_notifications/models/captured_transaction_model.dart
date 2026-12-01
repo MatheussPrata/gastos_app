@@ -16,12 +16,13 @@ class ParsedBankNotification {
   final DateTime capturedAt;
 
   factory ParsedBankNotification.fromMap(Map<dynamic, dynamic> map) {
+    final rawTimestamp = map['timestampMs'] ?? map['capturedAt'];
     return ParsedBankNotification(
       packageName: (map['packageName'] as String?) ?? '',
       title: (map['title'] as String?) ?? '',
       text: (map['text'] as String?) ?? '',
-      capturedAt: map['capturedAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['capturedAt'] as int)
+      capturedAt: rawTimestamp is num
+          ? DateTime.fromMillisecondsSinceEpoch(rawTimestamp.toInt())
           : DateTime.now(),
     );
   }
