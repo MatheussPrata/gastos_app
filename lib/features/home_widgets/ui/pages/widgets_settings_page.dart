@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/features/home_widgets/models/home_widget_models.dart';
-import 'package:gastos_app/features/home_widgets/services/home_widget_service.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/features/home_widgets/models/home_widget_models.dart';
+import 'package:kuanto_app/features/home_widgets/services/home_widget_service.dart';
 
 /// Tela para configurar, pré-visualizar e adicionar os widgets da tela inicial.
 class WidgetsSettingsPage extends ConsumerStatefulWidget {

@@ -1,4 +1,4 @@
-import 'package:gastos_app/features/reports/ui/pages/reports_page.dart';
+import 'package:kuanto_app/features/reports/ui/pages/reports_page.dart';
 
 /// Gráficos disponíveis para exibição no widget configurável da tela inicial.
 enum HomeWidgetChartType {

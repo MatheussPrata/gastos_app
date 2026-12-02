@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
-import 'package:gastos_app/features/credit_cards/repository/credit_cards_repository.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/features/credit_cards/repository/credit_cards_repository.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
 
 class CreditCardsNotifier
     extends StateNotifier<AsyncValue<List<CreditCardItem>>> {

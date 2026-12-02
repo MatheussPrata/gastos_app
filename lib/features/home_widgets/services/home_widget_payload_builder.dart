@@ -3,14 +3,14 @@ import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/features/credit_cards/repository/credit_cards_repository.dart';
-import 'package:gastos_app/features/home_widgets/models/home_widget_models.dart';
-import 'package:gastos_app/features/planning/models/planning_models.dart';
-import 'package:gastos_app/features/planning/repository/planning_repository.dart';
-import 'package:gastos_app/features/reports/ui/pages/reports_page.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/features/credit_cards/repository/credit_cards_repository.dart';
+import 'package:kuanto_app/features/home_widgets/models/home_widget_models.dart';
+import 'package:kuanto_app/features/planning/models/planning_models.dart';
+import 'package:kuanto_app/features/planning/repository/planning_repository.dart';
+import 'package:kuanto_app/features/reports/ui/pages/reports_page.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
 
 const List<String> _monthNames = [
   'Janeiro',

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/receipts/services/receipt_item_categorizer.dart';
+import 'package:kuanto_app/features/receipts/services/receipt_item_categorizer.dart';
 
 void main() {
   group('ReceiptItemCategorizer', () {

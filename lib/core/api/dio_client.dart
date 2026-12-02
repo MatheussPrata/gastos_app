@@ -3,8 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:gastos_app/core/api/endpoints.dart';
-import 'package:gastos_app/core/storage/secure_storage_config.dart';
+import 'package:kuanto_app/core/api/endpoints.dart';
+import 'package:kuanto_app/core/storage/secure_storage_config.dart';
 
 class DioClient {
   static final DioClient _instance = DioClient._internal();

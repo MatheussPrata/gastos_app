@@ -4,17 +4,17 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/auth/provider/auth_provider.dart';
-import 'package:gastos_app/features/categories/models/category_models.dart' as cat;
-import 'package:gastos_app/features/categories/provider/categories_provider.dart';
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
-import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
-import 'package:gastos_app/features/imports/models/import_models.dart';
-import 'package:gastos_app/features/imports/services/statement_import_service.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/auth/provider/auth_provider.dart';
+import 'package:kuanto_app/features/categories/models/category_models.dart' as cat;
+import 'package:kuanto_app/features/categories/provider/categories_provider.dart';
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/features/credit_cards/provider/credit_cards_provider.dart';
+import 'package:kuanto_app/features/imports/models/import_models.dart';
+import 'package:kuanto_app/features/imports/services/statement_import_service.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
 
 class ImportStatementPage extends ConsumerStatefulWidget {
   const ImportStatementPage({

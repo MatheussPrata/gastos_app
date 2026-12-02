@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:gastos_app/features/categories/models/category_models.dart';
-import 'package:gastos_app/features/insights/models/insights_models.dart';
-import 'package:gastos_app/features/insights/services/spending_anomaly_detector.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart'
+import 'package:kuanto_app/features/categories/models/category_models.dart';
+import 'package:kuanto_app/features/insights/models/insights_models.dart';
+import 'package:kuanto_app/features/insights/services/spending_anomaly_detector.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart'
     hide Category;
 
 void main() {

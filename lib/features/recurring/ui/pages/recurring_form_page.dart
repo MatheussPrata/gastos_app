@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/auth/provider/auth_provider.dart';
-import 'package:gastos_app/features/categories/models/category_models.dart';
-import 'package:gastos_app/features/categories/provider/categories_provider.dart';
-import 'package:gastos_app/features/insights/provider/insights_provider.dart';
-import 'package:gastos_app/features/recurring/models/recurring_models.dart';
-import 'package:gastos_app/features/recurring/provider/recurring_provider.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/auth/provider/auth_provider.dart';
+import 'package:kuanto_app/features/categories/models/category_models.dart';
+import 'package:kuanto_app/features/categories/provider/categories_provider.dart';
+import 'package:kuanto_app/features/insights/provider/insights_provider.dart';
+import 'package:kuanto_app/features/recurring/models/recurring_models.dart';
+import 'package:kuanto_app/features/recurring/provider/recurring_provider.dart';
 
 /// Formulario de transacao recorrente (criar/editar).
 class RecurringFormPage extends ConsumerStatefulWidget {

@@ -3,14 +3,14 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:gastos_app/core/database/app_database.dart';
-import 'package:gastos_app/core/sync/sync_service.dart';
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
-import 'package:gastos_app/features/credit_cards/repository/credit_cards_repository.dart';
-import 'package:gastos_app/features/credit_cards/utils/credit_card_cycle_helper.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart'
+import 'package:kuanto_app/core/database/app_database.dart';
+import 'package:kuanto_app/core/sync/sync_service.dart';
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/features/credit_cards/repository/credit_cards_repository.dart';
+import 'package:kuanto_app/features/credit_cards/utils/credit_card_cycle_helper.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart'
     as tm;
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
 
 class _MockSyncService extends Mock implements SyncService {}
 

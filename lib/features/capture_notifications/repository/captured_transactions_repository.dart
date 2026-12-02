@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/features/capture_notifications/models/captured_transaction_model.dart';
 
 /// Repositório de transações capturadas automaticamente.
 class CapturedTransactionsRepository {

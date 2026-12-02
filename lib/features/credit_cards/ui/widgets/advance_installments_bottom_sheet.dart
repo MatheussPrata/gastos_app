@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
-import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
-import 'package:gastos_app/features/credit_cards/services/credit_card_installment_advance_service.dart';
-import 'package:gastos_app/features/dashboard/provider/monthly_spending_forecast_provider.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/features/credit_cards/provider/credit_cards_provider.dart';
+import 'package:kuanto_app/features/credit_cards/services/credit_card_installment_advance_service.dart';
+import 'package:kuanto_app/features/dashboard/provider/monthly_spending_forecast_provider.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
 
 /// Bottom sheet that lets the user advance future installments of an
 /// installment group into the invoice cycle of [invoiceMonth].

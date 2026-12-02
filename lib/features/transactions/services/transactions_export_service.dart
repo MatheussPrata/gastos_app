@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:gastos_app/features/categories/models/category_models.dart' as cat;
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/categories/models/category_models.dart' as cat;
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 
 /// Monta o conteúdo CSV (separador `;`, compatível com Excel pt-BR) das transações.
 String buildTransactionsCsv({

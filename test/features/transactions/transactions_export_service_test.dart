@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/categories/models/category_models.dart' as cat;
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
-import 'package:gastos_app/features/transactions/services/transactions_export_service.dart';
+import 'package:kuanto_app/features/categories/models/category_models.dart' as cat;
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/transactions/services/transactions_export_service.dart';
 
 void main() {
   group('buildTransactionsCsv', () {

@@ -1,7 +1,7 @@
-import 'package:gastos_app/features/categories/models/category_models.dart';
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
-import 'package:gastos_app/features/quick_entry/models/parsed_quick_entry.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart'
+import 'package:kuanto_app/features/categories/models/category_models.dart';
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/features/quick_entry/models/parsed_quick_entry.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart'
     hide Category;
 
 /// Analisa texto em linguagem natural (português do Brasil) e extrai os

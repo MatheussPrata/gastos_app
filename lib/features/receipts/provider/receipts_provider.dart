@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/features/receipts/models/receipt_models.dart';
-import 'package:gastos_app/features/receipts/repository/receipts_repository.dart';
-import 'package:gastos_app/features/receipts/services/nfce_pr_parser_service.dart';
+import 'package:kuanto_app/features/receipts/models/receipt_models.dart';
+import 'package:kuanto_app/features/receipts/repository/receipts_repository.dart';
+import 'package:kuanto_app/features/receipts/services/nfce_pr_parser_service.dart';
 
 final nfceParserServiceProvider = Provider<NfcePrParserService>((ref) {
   return NfcePrParserService();

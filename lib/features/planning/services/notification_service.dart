@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-import 'package:gastos_app/core/notifications/local_notifications_client.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/planning/models/planning_models.dart';
+import 'package:kuanto_app/core/notifications/local_notifications_client.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/planning/models/planning_models.dart';
 
 /// Servico de notificacoes imediatas (alertas de orcamento e teste).
 class NotificationService {

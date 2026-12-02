@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:gastos_app/features/categories/utils/category_icons.dart';
+import 'package:kuanto_app/features/categories/utils/category_icons.dart';
 
 /// Mapeia o nome do ícone salvo na tag para um [IconData] do Material.
 IconData tagIcon(String name) {

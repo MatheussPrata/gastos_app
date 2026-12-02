@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/features/auth/models/auth_models.dart';
-import 'package:gastos_app/features/auth/repository/auth_repository.dart';
-import 'package:gastos_app/features/home_widgets/services/home_widget_service.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/features/auth/models/auth_models.dart';
+import 'package:kuanto_app/features/auth/repository/auth_repository.dart';
+import 'package:kuanto_app/features/home_widgets/services/home_widget_service.dart';
 
 enum AuthStatus {
   unknown,

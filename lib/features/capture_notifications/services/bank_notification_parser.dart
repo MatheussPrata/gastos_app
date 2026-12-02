@@ -1,5 +1,5 @@
-import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/capture_notifications/models/captured_transaction_model.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 import 'package:uuid/uuid.dart';
 
 /// Parser puro de notificações bancárias brasileiras e de comprovantes

@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:gastos_app/features/imports/models/import_models.dart';
-import 'package:gastos_app/features/imports/services/installment_description_parser.dart';
+import 'package:kuanto_app/features/imports/models/import_models.dart';
+import 'package:kuanto_app/features/imports/services/installment_description_parser.dart';
 
 /// Pure-Dart OFX statement parser supporting Brazilian banks.
 ///

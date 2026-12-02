@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/categories/utils/category_icons.dart';
-import 'package:gastos_app/features/planning/models/planning_models.dart';
-import 'package:gastos_app/features/planning/provider/planning_provider.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/categories/utils/category_icons.dart';
+import 'package:kuanto_app/features/planning/models/planning_models.dart';
+import 'package:kuanto_app/features/planning/provider/planning_provider.dart';
 
 enum _EntryMode { percentage, currency }
 

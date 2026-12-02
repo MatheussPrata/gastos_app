@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
-import 'package:gastos_app/features/capture_notifications/services/notification_listener_channel_service.dart';
+import 'package:kuanto_app/features/capture_notifications/models/captured_transaction_model.dart';
+import 'package:kuanto_app/features/capture_notifications/services/notification_listener_channel_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

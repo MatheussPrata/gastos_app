@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
-import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
-import 'package:gastos_app/features/credit_cards/repository/credit_cards_repository.dart';
-import 'package:gastos_app/features/credit_cards/services/credit_card_invoice_payment_service.dart';
-import 'package:gastos_app/features/credit_cards/ui/pages/credit_card_form_page.dart';
-import 'package:gastos_app/features/credit_cards/ui/widgets/advance_installments_bottom_sheet.dart';
-import 'package:gastos_app/features/credit_cards/ui/widgets/credit_card_visual.dart';
-import 'package:gastos_app/features/credit_cards/utils/credit_card_cycle_helper.dart';
-import 'package:gastos_app/features/dashboard/provider/monthly_spending_forecast_provider.dart';
-import 'package:gastos_app/features/planning/provider/planning_provider.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
-import 'package:gastos_app/features/planning/ui/planning_ui_helpers.dart';
-import 'package:gastos_app/features/receipts/ui/receipt_navigation.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/features/credit_cards/provider/credit_cards_provider.dart';
+import 'package:kuanto_app/features/credit_cards/repository/credit_cards_repository.dart';
+import 'package:kuanto_app/features/credit_cards/services/credit_card_invoice_payment_service.dart';
+import 'package:kuanto_app/features/credit_cards/ui/pages/credit_card_form_page.dart';
+import 'package:kuanto_app/features/credit_cards/ui/widgets/advance_installments_bottom_sheet.dart';
+import 'package:kuanto_app/features/credit_cards/ui/widgets/credit_card_visual.dart';
+import 'package:kuanto_app/features/credit_cards/utils/credit_card_cycle_helper.dart';
+import 'package:kuanto_app/features/dashboard/provider/monthly_spending_forecast_provider.dart';
+import 'package:kuanto_app/features/planning/provider/planning_provider.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/features/planning/ui/planning_ui_helpers.dart';
+import 'package:kuanto_app/features/receipts/ui/receipt_navigation.dart';
 
 class CreditCardDetailPage extends ConsumerStatefulWidget {
   const CreditCardDetailPage({super.key, required this.card});

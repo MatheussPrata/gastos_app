@@ -1,6 +1,6 @@
-# Kuanto (Gastos Flutter)
+# Kuanto
 
-Aplicativo Flutter offline-first de finanças pessoais e do casal, integrado à API REST do `gastos-backend` (Dart Shelf + PostgreSQL).
+Aplicativo Flutter offline-first de finanças pessoais e do casal, integrado à API REST do `kuanto-backend` (Dart Shelf + PostgreSQL).
 
 ## 🏗️ Arquitetura
 
@@ -57,7 +57,7 @@ lib/
 
 ### Pré-requisitos
 - Flutter SDK `3.24+` / Dart `3.4+`
-- Backend `gastos-backend` rodando (local na porta `8082` ou produção configurada em `ApiEndpoints.baseUrl`)
+- Backend `kuanto-backend` rodando (local na porta `8082` ou produção configurada em `ApiEndpoints.baseUrl`)
 
 ### Geração de Código e Testes
 

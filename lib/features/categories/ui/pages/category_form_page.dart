@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:gastos_app/features/categories/models/category_models.dart';
-import 'package:gastos_app/features/categories/provider/categories_provider.dart';
-import 'package:gastos_app/features/categories/utils/category_icons.dart';
+import 'package:kuanto_app/features/categories/models/category_models.dart';
+import 'package:kuanto_app/features/categories/provider/categories_provider.dart';
+import 'package:kuanto_app/features/categories/utils/category_icons.dart';
 
 /// Formulário de criação/edição de categoria de GASTOS.
 class CategoryFormPage extends ConsumerStatefulWidget {

@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/auth/models/auth_models.dart';
-import 'package:gastos_app/features/auth/repository/auth_repository.dart';
-import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
-import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
-import 'package:gastos_app/features/capture_notifications/repository/captured_transactions_repository.dart';
-import 'package:gastos_app/features/capture_notifications/services/bank_notification_parser.dart';
-import 'package:gastos_app/features/capture_notifications/services/share_capture_channel_service.dart';
-import 'package:gastos_app/features/capture_notifications/ui/pages/capture_review_page.dart';
-import 'package:gastos_app/features/categories/repository/categories_repository.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/features/auth/models/auth_models.dart';
+import 'package:kuanto_app/features/auth/repository/auth_repository.dart';
+import 'package:kuanto_app/features/capture_notifications/models/captured_transaction_model.dart';
+import 'package:kuanto_app/features/capture_notifications/provider/captured_transactions_provider.dart';
+import 'package:kuanto_app/features/capture_notifications/repository/captured_transactions_repository.dart';
+import 'package:kuanto_app/features/capture_notifications/services/bank_notification_parser.dart';
+import 'package:kuanto_app/features/capture_notifications/services/share_capture_channel_service.dart';
+import 'package:kuanto_app/features/capture_notifications/ui/pages/capture_review_page.dart';
+import 'package:kuanto_app/features/categories/repository/categories_repository.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockCapturedTransactionsRepository extends Mock

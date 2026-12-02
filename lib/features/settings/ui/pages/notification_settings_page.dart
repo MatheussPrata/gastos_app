@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/core/notifications/notification_permission_service.dart';
-import 'package:gastos_app/core/notifications/notification_permissions_provider.dart';
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
-import 'package:gastos_app/features/planning/services/notification_service.dart';
-import 'package:gastos_app/features/transactions/services/transaction_reminder_service.dart';
-import 'package:gastos_app/features/transactions/utils/reminder_schedule.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/core/notifications/notification_permission_service.dart';
+import 'package:kuanto_app/core/notifications/notification_permissions_provider.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/features/capture_notifications/provider/captured_transactions_provider.dart';
+import 'package:kuanto_app/features/planning/services/notification_service.dart';
+import 'package:kuanto_app/features/transactions/services/transaction_reminder_service.dart';
+import 'package:kuanto_app/features/transactions/utils/reminder_schedule.dart';
 
 /// Preferencia de antecedencia dos lembretes de vencimento.
 class ReminderLeadDaysNotifier extends StateNotifier<int> {

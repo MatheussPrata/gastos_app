@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:gastos_app/core/router/app_router.dart';
-import 'package:gastos_app/core/sync/sync_provider.dart';
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/recurring/models/recurring_models.dart';
-import 'package:gastos_app/features/recurring/provider/recurring_provider.dart';
-import 'package:gastos_app/features/recurring/services/recurring_generator_service.dart';
-import 'package:gastos_app/features/recurring/utils/recurring_dates.dart';
+import 'package:kuanto_app/core/router/app_router.dart';
+import 'package:kuanto_app/core/sync/sync_provider.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/recurring/models/recurring_models.dart';
+import 'package:kuanto_app/features/recurring/provider/recurring_provider.dart';
+import 'package:kuanto_app/features/recurring/services/recurring_generator_service.dart';
+import 'package:kuanto_app/features/recurring/utils/recurring_dates.dart';
 
 /// Lista de transacoes recorrentes (contas fixas, assinaturas, salario...).
 class RecurringPage extends ConsumerWidget {

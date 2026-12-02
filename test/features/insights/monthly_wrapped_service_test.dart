@@ -2,16 +2,16 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:gastos_app/core/database/app_database.dart'
+import 'package:kuanto_app/core/database/app_database.dart'
     show AppDatabase, Goal;
-import 'package:gastos_app/core/sync/sync_service.dart';
-import 'package:gastos_app/features/categories/models/category_models.dart';
-import 'package:gastos_app/features/categories/repository/categories_repository.dart';
-import 'package:gastos_app/features/goals/repository/goals_repository.dart';
-import 'package:gastos_app/features/insights/services/monthly_wrapped_service.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart'
+import 'package:kuanto_app/core/sync/sync_service.dart';
+import 'package:kuanto_app/features/categories/models/category_models.dart';
+import 'package:kuanto_app/features/categories/repository/categories_repository.dart';
+import 'package:kuanto_app/features/goals/repository/goals_repository.dart';
+import 'package:kuanto_app/features/insights/services/monthly_wrapped_service.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart'
     hide Category;
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
 
 class _MockSyncService extends Mock implements SyncService {}
 

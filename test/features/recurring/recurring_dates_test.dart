@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/recurring/utils/recurring_dates.dart';
+import 'package:kuanto_app/features/recurring/utils/recurring_dates.dart';
 
 void main() {
   group('RecurringDates.nextDue', () {

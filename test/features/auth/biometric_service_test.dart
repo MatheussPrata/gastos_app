@@ -4,7 +4,7 @@ import 'package:local_auth/error_codes.dart' as auth_error;
 import 'package:local_auth/local_auth.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:gastos_app/features/auth/services/biometric_service.dart';
+import 'package:kuanto_app/features/auth/services/biometric_service.dart';
 
 class _MockLocalAuthentication extends Mock implements LocalAuthentication {}
 

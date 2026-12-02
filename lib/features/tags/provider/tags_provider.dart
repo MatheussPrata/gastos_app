@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/features/tags/models/tag_models.dart';
-import 'package:gastos_app/features/tags/repository/tags_repository.dart';
+import 'package:kuanto_app/features/tags/models/tag_models.dart';
+import 'package:kuanto_app/features/tags/repository/tags_repository.dart';
 
-export 'package:gastos_app/features/tags/repository/tags_repository.dart'
+export 'package:kuanto_app/features/tags/repository/tags_repository.dart'
     show tagsRepositoryProvider;
 
 /// Tags ativas (nao arquivadas), com operacoes de CRUD.

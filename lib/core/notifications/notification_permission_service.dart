@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:gastos_app/core/notifications/local_notifications_client.dart';
+import 'package:kuanto_app/core/notifications/local_notifications_client.dart';
 
 /// Estado das permissoes de notificacao do aparelho.
 enum NotificationPermissionStatus {

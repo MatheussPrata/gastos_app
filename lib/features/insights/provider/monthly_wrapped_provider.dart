@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:gastos_app/features/categories/provider/categories_provider.dart';
-import 'package:gastos_app/features/goals/provider/goals_provider.dart';
-import 'package:gastos_app/features/insights/models/monthly_wrapped.dart';
-import 'package:gastos_app/features/insights/services/monthly_wrapped_service.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/features/categories/provider/categories_provider.dart';
+import 'package:kuanto_app/features/goals/provider/goals_provider.dart';
+import 'package:kuanto_app/features/insights/models/monthly_wrapped.dart';
+import 'package:kuanto_app/features/insights/services/monthly_wrapped_service.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
 
 const String _seenPrefix = 'wrapped_seen_';
 

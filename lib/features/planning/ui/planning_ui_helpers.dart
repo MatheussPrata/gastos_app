@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:gastos_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
 
 /// Month names used by the planning screens (pt-BR).
 const List<String> planningMonthNames = [

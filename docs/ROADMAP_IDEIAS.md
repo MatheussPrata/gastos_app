@@ -1,6 +1,6 @@
 # Kuanto — Ideias de Implementações e Roadmap
 
-> Documento de referência com possíveis evoluções para o app **Kuanto** (`gastos_flutter` + `gastos-backend`), baseado no estado atual do projeto (offline-first com sync, cartões com ciclo de fatura, NFC-e do PR com itens, planejamento/orçamentos, metas, recorrentes automáticas, compartilhamento, relatórios e widgets Android).
+> Documento de referência com possíveis evoluções para o app **Kuanto** (`kuanto_app` + `kuanto-backend`), baseado no estado atual do projeto (offline-first com sync, cartões com ciclo de fatura, NFC-e do PR com itens, planejamento/orçamentos, metas, recorrentes automáticas, compartilhamento, relatórios e widgets Android).
 >
 > **Última atualização:** 2026-11-29
 

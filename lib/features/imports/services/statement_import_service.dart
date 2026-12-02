@@ -3,20 +3,20 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
-import 'package:gastos_app/features/auth/provider/auth_provider.dart';
-import 'package:gastos_app/features/categories/models/category_models.dart' as cat;
-import 'package:gastos_app/features/imports/models/import_models.dart';
-import 'package:gastos_app/features/imports/services/category_suggestion_service.dart';
-import 'package:gastos_app/features/imports/services/csv_parser_service.dart';
-import 'package:gastos_app/features/imports/services/duplicate_detector_service.dart';
-import 'package:gastos_app/features/imports/services/installment_description_parser.dart';
-import 'package:gastos_app/features/imports/services/ofx_parser_service.dart';
-import 'package:gastos_app/features/imports/services/pdf_statement_parser_service.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/features/auth/provider/auth_provider.dart';
+import 'package:kuanto_app/features/categories/models/category_models.dart' as cat;
+import 'package:kuanto_app/features/imports/models/import_models.dart';
+import 'package:kuanto_app/features/imports/services/category_suggestion_service.dart';
+import 'package:kuanto_app/features/imports/services/csv_parser_service.dart';
+import 'package:kuanto_app/features/imports/services/duplicate_detector_service.dart';
+import 'package:kuanto_app/features/imports/services/installment_description_parser.dart';
+import 'package:kuanto_app/features/imports/services/ofx_parser_service.dart';
+import 'package:kuanto_app/features/imports/services/pdf_statement_parser_service.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
 
-export 'package:gastos_app/features/imports/models/import_models.dart'
+export 'package:kuanto_app/features/imports/models/import_models.dart'
     show ImportedTransaction, StatementImportResult, ImportSummary;
 
 /// Orchestrates the end-to-end import of OFX/CSV statements.

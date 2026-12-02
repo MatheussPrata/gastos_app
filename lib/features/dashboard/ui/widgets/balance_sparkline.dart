@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 
 /// Mini gráfico (sparkline) da evolução do saldo nos últimos meses.
 class BalanceSparkline extends StatelessWidget {

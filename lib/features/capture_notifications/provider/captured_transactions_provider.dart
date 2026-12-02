@@ -2,18 +2,18 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
-import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
-import 'package:gastos_app/features/capture_notifications/repository/captured_transactions_repository.dart';
-import 'package:gastos_app/features/capture_notifications/services/bank_notification_parser.dart';
-import 'package:gastos_app/features/capture_notifications/services/notification_listener_channel_service.dart';
-import 'package:gastos_app/features/capture_notifications/services/share_capture_channel_service.dart';
-import 'package:gastos_app/features/categories/repository/categories_repository.dart';
-import 'package:gastos_app/features/imports/services/category_suggestion_service.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/features/capture_notifications/models/captured_transaction_model.dart';
+import 'package:kuanto_app/features/capture_notifications/repository/captured_transactions_repository.dart';
+import 'package:kuanto_app/features/capture_notifications/services/bank_notification_parser.dart';
+import 'package:kuanto_app/features/capture_notifications/services/notification_listener_channel_service.dart';
+import 'package:kuanto_app/features/capture_notifications/services/share_capture_channel_service.dart';
+import 'package:kuanto_app/features/categories/repository/categories_repository.dart';
+import 'package:kuanto_app/features/imports/services/category_suggestion_service.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
 
-export 'package:gastos_app/features/capture_notifications/repository/captured_transactions_repository.dart'
+export 'package:kuanto_app/features/capture_notifications/repository/captured_transactions_repository.dart'
     show CapturedTransactionsRepository;
 
 // ---------------------------------------------------------------- providers

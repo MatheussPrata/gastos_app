@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:gastos_app/features/auth/models/auth_models.dart';
-import 'package:gastos_app/features/auth/provider/auth_provider.dart';
-import 'package:gastos_app/features/planning/models/planning_models.dart';
-import 'package:gastos_app/features/planning/repository/planning_repository.dart';
-import 'package:gastos_app/features/sharing/models/sharing_models.dart';
-import 'package:gastos_app/features/sharing/repository/sharing_repository.dart';
-import 'package:gastos_app/features/sharing/ui/pages/sharing_page.dart';
+import 'package:kuanto_app/features/auth/models/auth_models.dart';
+import 'package:kuanto_app/features/auth/provider/auth_provider.dart';
+import 'package:kuanto_app/features/planning/models/planning_models.dart';
+import 'package:kuanto_app/features/planning/repository/planning_repository.dart';
+import 'package:kuanto_app/features/sharing/models/sharing_models.dart';
+import 'package:kuanto_app/features/sharing/repository/sharing_repository.dart';
+import 'package:kuanto_app/features/sharing/ui/pages/sharing_page.dart';
 import 'package:mocktail/mocktail.dart';
 
 class FakePlanningRepository extends Mock implements PlanningRepository {}

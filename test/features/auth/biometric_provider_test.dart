@@ -2,9 +2,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:gastos_app/core/api/endpoints.dart';
-import 'package:gastos_app/features/auth/provider/biometric_provider.dart';
-import 'package:gastos_app/features/auth/services/biometric_service.dart';
+import 'package:kuanto_app/core/api/endpoints.dart';
+import 'package:kuanto_app/features/auth/provider/biometric_provider.dart';
+import 'package:kuanto_app/features/auth/services/biometric_service.dart';
 
 class _MockBiometricService extends Mock implements BiometricService {}
 

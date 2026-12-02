@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/core/api/endpoints.dart';
+import 'package:kuanto_app/core/api/endpoints.dart';
 
 void main() {
   test('baseUrl ja inclui /api e os endpoints sao relativos', () {

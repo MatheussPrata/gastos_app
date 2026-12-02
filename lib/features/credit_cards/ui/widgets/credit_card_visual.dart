@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
 
 class CreditCardVisual extends StatelessWidget {
   const CreditCardVisual({

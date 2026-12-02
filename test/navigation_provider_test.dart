@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/navigation/provider/navigation_provider.dart';
+import 'package:kuanto_app/features/navigation/provider/navigation_provider.dart';
 
 void main() {
   test('bottom navigation starts on the home tab', () {

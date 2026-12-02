@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:gastos_app/core/router/app_router.dart';
-import 'package:gastos_app/core/app_info.dart';
-import 'package:gastos_app/core/sync/sync_provider.dart';
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/features/auth/provider/auth_provider.dart';
-import 'package:gastos_app/features/auth/provider/biometric_provider.dart';
-import 'package:gastos_app/features/auth/repository/auth_repository.dart';
-import 'package:gastos_app/features/capture_notifications/provider/captured_transactions_provider.dart';
-import 'package:gastos_app/features/navigation/provider/navigation_provider.dart';
-import 'package:gastos_app/features/settings/ui/widgets/theme_color_picker.dart';
-import 'package:gastos_app/features/sharing/provider/sharing_provider.dart';
+import 'package:kuanto_app/core/router/app_router.dart';
+import 'package:kuanto_app/core/app_info.dart';
+import 'package:kuanto_app/core/sync/sync_provider.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/features/auth/provider/auth_provider.dart';
+import 'package:kuanto_app/features/auth/provider/biometric_provider.dart';
+import 'package:kuanto_app/features/auth/repository/auth_repository.dart';
+import 'package:kuanto_app/features/capture_notifications/provider/captured_transactions_provider.dart';
+import 'package:kuanto_app/features/navigation/provider/navigation_provider.dart';
+import 'package:kuanto_app/features/settings/ui/widgets/theme_color_picker.dart';
+import 'package:kuanto_app/features/sharing/provider/sharing_provider.dart';
 
 /// Drawer de configurações que abre a partir do menu hambúrguer no Dashboard.
 class SettingsDrawer extends ConsumerWidget {

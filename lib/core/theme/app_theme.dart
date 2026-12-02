@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/features/home_widgets/services/home_widget_service.dart';
+import 'package:kuanto_app/features/home_widgets/services/home_widget_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// App color palette - matching the Kotlin app colors

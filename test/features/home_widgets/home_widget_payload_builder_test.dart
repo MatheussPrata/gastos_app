@@ -4,9 +4,9 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/features/home_widgets/services/home_widget_payload_builder.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/features/home_widgets/services/home_widget_payload_builder.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

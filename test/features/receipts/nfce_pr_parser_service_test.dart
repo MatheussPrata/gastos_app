@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/receipts/services/nfce_pr_parser_service.dart';
-import 'package:gastos_app/features/receipts/services/receipt_item_categorizer.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/receipts/services/nfce_pr_parser_service.dart';
+import 'package:kuanto_app/features/receipts/services/receipt_item_categorizer.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 
 void main() {
   group('NfcePrParserService', () {

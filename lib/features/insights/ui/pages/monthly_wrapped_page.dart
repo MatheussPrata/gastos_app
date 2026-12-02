@@ -6,11 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/core/widgets/empty_state.dart';
-import 'package:gastos_app/features/insights/models/monthly_wrapped.dart';
-import 'package:gastos_app/features/insights/provider/monthly_wrapped_provider.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/core/widgets/empty_state.dart';
+import 'package:kuanto_app/features/insights/models/monthly_wrapped.dart';
+import 'package:kuanto_app/features/insights/provider/monthly_wrapped_provider.dart';
 
 const List<String> _monthNames = [
   'Janeiro',

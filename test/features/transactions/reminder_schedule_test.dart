@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:gastos_app/features/planning/services/notification_service.dart';
-import 'package:gastos_app/features/transactions/services/transaction_reminder_service.dart';
-import 'package:gastos_app/features/transactions/utils/reminder_schedule.dart';
+import 'package:kuanto_app/features/planning/services/notification_service.dart';
+import 'package:kuanto_app/features/transactions/services/transaction_reminder_service.dart';
+import 'package:kuanto_app/features/transactions/utils/reminder_schedule.dart';
 
 void main() {
   group('ReminderSchedule', () {

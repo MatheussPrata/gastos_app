@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:gastos_app/features/capture_notifications/models/captured_transaction_model.dart';
+import 'package:kuanto_app/features/capture_notifications/models/captured_transaction_model.dart';
 
 /// Serviço que comunica com o `KuantoNotificationListenerService` nativo
 /// no Android via `MethodChannel` (`com.kuanto.gastos/notifications_listener`).

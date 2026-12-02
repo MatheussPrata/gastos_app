@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
 
-export 'package:gastos_app/features/transactions/repository/transactions_repository.dart'
+export 'package:kuanto_app/features/transactions/repository/transactions_repository.dart'
     show transactionsRepositoryProvider;
 
 /// Selected month for the monthly dashboard view (normalized to the 1st).
