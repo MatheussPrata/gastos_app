@@ -504,9 +504,10 @@ class TransactionReminderService {
     await _client.ensureTimezone();
     final when = tz.TZDateTime.from(at, tz.local);
 
-    // Usa modo inexato para entregar os lembretes no dia sem exigir
-    // permissao especial de alarme exato (SCHEDULE_EXACT_ALARM) na Play Store.
+    // Tenta alarme exato primeiro (Android 12+); se nao permitido, faz fallback
+    // para modo inexato para nao falhar o agendamento.
     for (final mode in const [
+      AndroidScheduleMode.exactAllowWhileIdle,
       AndroidScheduleMode.inexactAllowWhileIdle,
     ]) {
       try {

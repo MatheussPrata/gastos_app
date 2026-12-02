@@ -86,11 +86,18 @@ class NotificationPermissionService {
       }
 
       final enabled = await android.areNotificationsEnabled() ?? false;
-      const exact = true;
-      const exactSupported = false;
+      bool exact = true;
+      bool exactSupported = false;
+      try {
+        final canExact = await android.canScheduleExactNotifications();
+        if (canExact != null) {
+          exact = canExact;
+          exactSupported = true;
+        }
+      } catch (_) {}
 
       if (enabled) {
-        return const NotificationPermissions(
+        return NotificationPermissions(
           status: NotificationPermissionStatus.granted,
           canScheduleExact: exact,
           exactAlarmsSupported: exactSupported,
