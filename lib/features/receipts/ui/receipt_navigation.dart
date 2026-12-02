@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:gastos_app/core/router/app_router.dart';
-import 'package:gastos_app/features/receipts/repository/receipts_repository.dart';
+import 'package:kuanto_app/core/router/app_router.dart';
+import 'package:kuanto_app/features/receipts/repository/receipts_repository.dart';
 
 /// Abre os detalhes do cupom fiscal (com os itens comprados) sempre que a
 /// transação tiver sido cadastrada via NF — inclusive se o vínculo só existir

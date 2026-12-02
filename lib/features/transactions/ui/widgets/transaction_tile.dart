@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/tags/models/tag_models.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
-import 'package:gastos_app/features/transactions/services/transaction_reminder_service.dart';
-import 'package:gastos_app/features/transactions/utils/reminder_schedule.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/tags/models/tag_models.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/transactions/services/transaction_reminder_service.dart';
+import 'package:kuanto_app/features/transactions/utils/reminder_schedule.dart';
 
 class TransactionTile extends StatelessWidget {
   final Transaction transaction;

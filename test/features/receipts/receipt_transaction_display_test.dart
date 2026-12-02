@@ -5,25 +5,25 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:gastos_app/core/notifications/notification_permission_service.dart';
-import 'package:gastos_app/core/notifications/notification_permissions_provider.dart';
-import 'package:gastos_app/core/router/app_router.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/categories/models/category_models.dart'
+import 'package:kuanto_app/core/notifications/notification_permission_service.dart';
+import 'package:kuanto_app/core/notifications/notification_permissions_provider.dart';
+import 'package:kuanto_app/core/router/app_router.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/categories/models/category_models.dart'
     as cat;
-import 'package:gastos_app/features/categories/provider/categories_provider.dart';
-import 'package:gastos_app/features/categories/repository/categories_repository.dart'
+import 'package:kuanto_app/features/categories/provider/categories_provider.dart';
+import 'package:kuanto_app/features/categories/repository/categories_repository.dart'
     hide categoriesRepositoryProvider;
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
-import 'package:gastos_app/features/credit_cards/repository/credit_cards_repository.dart';
-import 'package:gastos_app/features/receipts/models/receipt_models.dart';
-import 'package:gastos_app/features/receipts/repository/receipts_repository.dart';
-import 'package:gastos_app/features/receipts/ui/pages/receipt_detail_page.dart';
-import 'package:gastos_app/features/receipts/ui/pages/receipt_review_page.dart';
-import 'package:gastos_app/features/receipts/ui/receipt_navigation.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
-import 'package:gastos_app/features/transactions/ui/pages/transaction_form_page.dart';
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/features/credit_cards/repository/credit_cards_repository.dart';
+import 'package:kuanto_app/features/receipts/models/receipt_models.dart';
+import 'package:kuanto_app/features/receipts/repository/receipts_repository.dart';
+import 'package:kuanto_app/features/receipts/ui/pages/receipt_detail_page.dart';
+import 'package:kuanto_app/features/receipts/ui/pages/receipt_review_page.dart';
+import 'package:kuanto_app/features/receipts/ui/receipt_navigation.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/features/transactions/ui/pages/transaction_form_page.dart';
 
 class _MockReceiptsRepository extends Mock implements ReceiptsRepository {}
 

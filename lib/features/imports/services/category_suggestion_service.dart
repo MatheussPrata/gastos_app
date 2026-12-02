@@ -1,5 +1,5 @@
-import 'package:gastos_app/features/categories/models/category_models.dart' as cat;
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/categories/models/category_models.dart' as cat;
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 
 /// Suggests a category for an imported transaction based on the user's own
 /// history and a small keyword-based fallback dictionary.

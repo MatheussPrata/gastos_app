@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/auth/provider/auth_provider.dart';
-import 'package:gastos_app/features/categories/utils/category_icons.dart';
-import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
-import 'package:gastos_app/features/credit_cards/ui/pages/credit_card_detail_page.dart';
-import 'package:gastos_app/features/credit_cards/ui/pages/credit_card_form_page.dart';
-import 'package:gastos_app/features/credit_cards/ui/pages/credit_cards_page.dart';
-import 'package:gastos_app/features/planning/models/planning_models.dart';
-import 'package:gastos_app/features/planning/provider/planning_provider.dart';
-import 'package:gastos_app/features/planning/ui/pages/budget_setup_page.dart';
-import 'package:gastos_app/features/planning/ui/pages/planning_alerts_page.dart';
-import 'package:gastos_app/features/planning/ui/planning_ui_helpers.dart';
-import 'package:gastos_app/features/planning/ui/widgets/category_budget_dialog.dart';
-import 'package:gastos_app/features/planning/ui/widgets/notification_settings_dialog.dart';
-import 'package:gastos_app/features/sharing/provider/sharing_provider.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/auth/provider/auth_provider.dart';
+import 'package:kuanto_app/features/categories/utils/category_icons.dart';
+import 'package:kuanto_app/features/credit_cards/provider/credit_cards_provider.dart';
+import 'package:kuanto_app/features/credit_cards/ui/pages/credit_card_detail_page.dart';
+import 'package:kuanto_app/features/credit_cards/ui/pages/credit_card_form_page.dart';
+import 'package:kuanto_app/features/credit_cards/ui/pages/credit_cards_page.dart';
+import 'package:kuanto_app/features/planning/models/planning_models.dart';
+import 'package:kuanto_app/features/planning/provider/planning_provider.dart';
+import 'package:kuanto_app/features/planning/ui/pages/budget_setup_page.dart';
+import 'package:kuanto_app/features/planning/ui/pages/planning_alerts_page.dart';
+import 'package:kuanto_app/features/planning/ui/planning_ui_helpers.dart';
+import 'package:kuanto_app/features/planning/ui/widgets/category_budget_dialog.dart';
+import 'package:kuanto_app/features/planning/ui/widgets/notification_settings_dialog.dart';
+import 'package:kuanto_app/features/sharing/provider/sharing_provider.dart';
 
 /// Planning tab: monthly budget, credit cards, per-category progress and alerts.
 class PlanningPage extends ConsumerWidget {

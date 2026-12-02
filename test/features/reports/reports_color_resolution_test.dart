@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/reports/ui/pages/reports_page.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/reports/ui/pages/reports_page.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 
 void main() {
   test('resolveCategoryColors garante cores distintas mesmo quando categorias possuem a mesma cor', () {

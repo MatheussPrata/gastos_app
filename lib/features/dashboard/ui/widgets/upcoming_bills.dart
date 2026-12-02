@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
-import 'package:gastos_app/features/recurring/provider/recurring_provider.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/credit_cards/provider/credit_cards_provider.dart';
+import 'package:kuanto_app/features/recurring/provider/recurring_provider.dart';
 
 /// Faixa horizontal com os próximos vencimentos (recorrentes e faturas).
 class UpcomingBills extends ConsumerWidget {

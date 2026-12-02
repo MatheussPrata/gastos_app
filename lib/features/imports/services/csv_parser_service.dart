@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:gastos_app/features/imports/models/import_models.dart';
-import 'package:gastos_app/features/imports/services/installment_description_parser.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/imports/models/import_models.dart';
+import 'package:kuanto_app/features/imports/services/installment_description_parser.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 
 /// Pure-Dart CSV statement parser supporting common Brazilian banks.
 ///

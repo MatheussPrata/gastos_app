@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:gastos_app/core/notifications/notification_permission_service.dart';
+import 'package:kuanto_app/core/notifications/notification_permission_service.dart';
 
 void main() {
   group('NotificationPermissions', () {

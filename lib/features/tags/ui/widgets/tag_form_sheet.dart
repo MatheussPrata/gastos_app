@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/categories/utils/category_icons.dart';
-import 'package:gastos_app/features/tags/models/tag_models.dart';
-import 'package:gastos_app/features/tags/provider/tags_provider.dart';
-import 'package:gastos_app/features/tags/utils/tag_icons.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/categories/utils/category_icons.dart';
+import 'package:kuanto_app/features/tags/models/tag_models.dart';
+import 'package:kuanto_app/features/tags/provider/tags_provider.dart';
+import 'package:kuanto_app/features/tags/utils/tag_icons.dart';
 
 /// Abre o modal de criação/edição de tag, centro de custo ou viagem.
 ///

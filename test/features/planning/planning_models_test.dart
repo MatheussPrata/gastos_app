@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/planning/models/planning_models.dart';
+import 'package:kuanto_app/features/planning/models/planning_models.dart';
 
 void main() {
   group('BudgetPlan percentages', () {

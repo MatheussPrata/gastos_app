@@ -9,9 +9,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/core/sync/sync_service.dart';
-import 'package:gastos_app/features/transactions/services/transaction_reminder_service.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/core/sync/sync_service.dart';
+import 'package:kuanto_app/features/transactions/services/transaction_reminder_service.dart';
 
 final backupServiceProvider = Provider<BackupService>((ref) => BackupService());
 

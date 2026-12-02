@@ -2,15 +2,15 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
 
-import 'package:gastos_app/core/database/app_database.dart'
+import 'package:kuanto_app/core/database/app_database.dart'
     show AppDatabase, AppSettingsCompanion, Goal;
-import 'package:gastos_app/features/categories/models/category_models.dart';
-import 'package:gastos_app/features/categories/repository/categories_repository.dart';
-import 'package:gastos_app/features/goals/repository/goals_repository.dart';
-import 'package:gastos_app/features/insights/models/monthly_wrapped.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart'
+import 'package:kuanto_app/features/categories/models/category_models.dart';
+import 'package:kuanto_app/features/categories/repository/categories_repository.dart';
+import 'package:kuanto_app/features/goals/repository/goals_repository.dart';
+import 'package:kuanto_app/features/insights/models/monthly_wrapped.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart'
     show MonthlyStats, Transaction;
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
 
 const List<String> _shortMonthNames = [
   'Jan',

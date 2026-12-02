@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:gastos_app/core/notifications/notification_permission_service.dart';
-import 'package:gastos_app/features/planning/models/planning_models.dart';
+import 'package:kuanto_app/core/notifications/notification_permission_service.dart';
+import 'package:kuanto_app/features/planning/models/planning_models.dart';
 
 /// Dialog to edit the alert thresholds of the current plan.
 ///

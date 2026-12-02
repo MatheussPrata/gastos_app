@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/core/widgets/empty_state.dart';
-import 'package:gastos_app/features/goals/provider/goals_provider.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/core/widgets/empty_state.dart';
+import 'package:kuanto_app/features/goals/provider/goals_provider.dart';
 
 class GoalsPage extends ConsumerWidget {
   const GoalsPage({super.key});

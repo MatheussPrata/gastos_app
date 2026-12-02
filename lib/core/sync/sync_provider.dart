@@ -1,14 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/core/sync/sync_service.dart';
-import 'package:gastos_app/features/categories/provider/categories_provider.dart';
-import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
-import 'package:gastos_app/features/goals/provider/goals_provider.dart';
-import 'package:gastos_app/features/home_widgets/services/home_widget_service.dart';
-import 'package:gastos_app/features/planning/provider/planning_provider.dart';
-import 'package:gastos_app/features/recurring/provider/recurring_provider.dart';
-import 'package:gastos_app/features/sharing/provider/sharing_provider.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/core/sync/sync_service.dart';
+import 'package:kuanto_app/features/categories/provider/categories_provider.dart';
+import 'package:kuanto_app/features/credit_cards/provider/credit_cards_provider.dart';
+import 'package:kuanto_app/features/goals/provider/goals_provider.dart';
+import 'package:kuanto_app/features/home_widgets/services/home_widget_service.dart';
+import 'package:kuanto_app/features/planning/provider/planning_provider.dart';
+import 'package:kuanto_app/features/recurring/provider/recurring_provider.dart';
+import 'package:kuanto_app/features/sharing/provider/sharing_provider.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
 
 final syncServiceProvider = Provider<SyncService>((ref) => SyncService());
 

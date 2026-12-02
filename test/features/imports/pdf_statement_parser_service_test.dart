@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/imports/services/pdf_statement_parser_service.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/imports/services/pdf_statement_parser_service.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 
 void main() {

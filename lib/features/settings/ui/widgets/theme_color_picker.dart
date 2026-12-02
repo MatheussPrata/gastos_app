@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
 
 /// Dialog to choose the app's primary color.
 class ThemeColorPickerDialog extends ConsumerWidget {

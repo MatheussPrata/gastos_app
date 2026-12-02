@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/categories/models/category_models.dart'
+import 'package:kuanto_app/features/categories/models/category_models.dart'
     as cat;
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
-import 'package:gastos_app/features/quick_entry/services/natural_language_parser.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/features/quick_entry/services/natural_language_parser.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 
 void main() {
   final baseDate = DateTime(2026, 11, 15);

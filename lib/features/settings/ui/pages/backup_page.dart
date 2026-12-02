@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
-import 'package:gastos_app/core/sync/sync_provider.dart';
-import 'package:gastos_app/features/settings/services/backup_service.dart';
+import 'package:kuanto_app/core/sync/sync_provider.dart';
+import 'package:kuanto_app/features/settings/services/backup_service.dart';
 
 /// Tela para exportar/compartilhar backups completos em JSON e restaurar dados.
 class BackupPage extends ConsumerStatefulWidget {

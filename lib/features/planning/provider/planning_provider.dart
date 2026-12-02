@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/features/categories/repository/categories_repository.dart';
-import 'package:gastos_app/features/planning/models/planning_models.dart';
-import 'package:gastos_app/features/planning/repository/planning_repository.dart';
+import 'package:kuanto_app/features/categories/repository/categories_repository.dart';
+import 'package:kuanto_app/features/planning/models/planning_models.dart';
+import 'package:kuanto_app/features/planning/repository/planning_repository.dart';
 
 /// Month currently opened in the planning tab, normalized to the first day.
 final selectedPlanMonthProvider = StateProvider<DateTime>((ref) {

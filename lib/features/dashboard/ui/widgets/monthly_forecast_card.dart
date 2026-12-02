@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/dashboard/models/monthly_spending_forecast.dart';
-import 'package:gastos_app/features/dashboard/provider/monthly_spending_forecast_provider.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/dashboard/models/monthly_spending_forecast.dart';
+import 'package:kuanto_app/features/dashboard/provider/monthly_spending_forecast_provider.dart';
 
 /// Card that shows how much the user can still spend per day until the end of
 /// the month, with an expandable breakdown of the calculation.

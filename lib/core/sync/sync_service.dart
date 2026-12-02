@@ -6,11 +6,11 @@ import 'package:drift/drift.dart'
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:gastos_app/core/api/dio_client.dart';
-import 'package:gastos_app/core/api/endpoints.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/core/storage/secure_storage_config.dart';
-import 'package:gastos_app/features/transactions/services/transaction_reminder_service.dart';
+import 'package:kuanto_app/core/api/dio_client.dart';
+import 'package:kuanto_app/core/api/endpoints.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/core/storage/secure_storage_config.dart';
+import 'package:kuanto_app/features/transactions/services/transaction_reminder_service.dart';
 
 /// Resultado de uma sincronizacao/restauracao com o servidor.
 class SyncOutcome {

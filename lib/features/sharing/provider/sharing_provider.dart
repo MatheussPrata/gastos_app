@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/features/planning/provider/planning_provider.dart';
-import 'package:gastos_app/features/planning/repository/planning_repository.dart';
-import 'package:gastos_app/features/planning/services/notification_service.dart';
-import 'package:gastos_app/features/planning/models/planning_models.dart';
-import 'package:gastos_app/features/sharing/models/sharing_models.dart';
-import 'package:gastos_app/features/sharing/repository/sharing_repository.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/features/planning/provider/planning_provider.dart';
+import 'package:kuanto_app/features/planning/repository/planning_repository.dart';
+import 'package:kuanto_app/features/planning/services/notification_service.dart';
+import 'package:kuanto_app/features/planning/models/planning_models.dart';
+import 'package:kuanto_app/features/sharing/models/sharing_models.dart';
+import 'package:kuanto_app/features/sharing/repository/sharing_repository.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
 
 /// Conexao ativa exibida na tela de compartilhamento.
 final sharingConnectionProvider =

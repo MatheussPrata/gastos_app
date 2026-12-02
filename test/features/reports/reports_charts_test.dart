@@ -8,18 +8,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:gastos_app/core/api/dio_client.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/core/sync/sync_service.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/credit_cards/models/credit_card_model.dart';
-import 'package:gastos_app/features/credit_cards/repository/credit_cards_repository.dart';
-import 'package:gastos_app/features/receipts/models/receipt_price_analytics.dart';
-import 'package:gastos_app/features/receipts/provider/receipt_price_analytics_provider.dart';
-import 'package:gastos_app/features/reports/ui/pages/reports_page.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/core/api/dio_client.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/core/sync/sync_service.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/credit_cards/models/credit_card_model.dart';
+import 'package:kuanto_app/features/credit_cards/repository/credit_cards_repository.dart';
+import 'package:kuanto_app/features/receipts/models/receipt_price_analytics.dart';
+import 'package:kuanto_app/features/receipts/provider/receipt_price_analytics_provider.dart';
+import 'package:kuanto_app/features/reports/ui/pages/reports_page.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
 
 class _FakeDio extends Mock implements Dio {}
 

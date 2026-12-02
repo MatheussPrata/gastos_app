@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:gastos_app/core/router/app_router.dart';
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
-import 'package:gastos_app/features/receipts/models/receipt_models.dart';
-import 'package:gastos_app/features/receipts/provider/receipts_provider.dart';
-import 'package:gastos_app/features/receipts/services/nfce_pr_parser_service.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/core/router/app_router.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/features/credit_cards/provider/credit_cards_provider.dart';
+import 'package:kuanto_app/features/receipts/models/receipt_models.dart';
+import 'package:kuanto_app/features/receipts/provider/receipts_provider.dart';
+import 'package:kuanto_app/features/receipts/services/nfce_pr_parser_service.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
 
 class ReceiptDetailPage extends ConsumerStatefulWidget {
   final String? receiptId;

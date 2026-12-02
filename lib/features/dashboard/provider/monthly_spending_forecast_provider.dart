@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/core/database/app_database.dart';
-import 'package:gastos_app/features/credit_cards/provider/credit_cards_provider.dart';
-import 'package:gastos_app/features/dashboard/models/monthly_spending_forecast.dart';
-import 'package:gastos_app/features/dashboard/services/monthly_spending_forecast_service.dart';
-import 'package:gastos_app/features/planning/provider/planning_provider.dart';
-import 'package:gastos_app/features/recurring/provider/recurring_provider.dart';
-import 'package:gastos_app/features/transactions/provider/transactions_provider.dart';
+import 'package:kuanto_app/core/database/app_database.dart';
+import 'package:kuanto_app/features/credit_cards/provider/credit_cards_provider.dart';
+import 'package:kuanto_app/features/dashboard/models/monthly_spending_forecast.dart';
+import 'package:kuanto_app/features/dashboard/services/monthly_spending_forecast_service.dart';
+import 'package:kuanto_app/features/planning/provider/planning_provider.dart';
+import 'package:kuanto_app/features/recurring/provider/recurring_provider.dart';
+import 'package:kuanto_app/features/transactions/provider/transactions_provider.dart';
 
 /// Service provider so tests can override it easily.
 final monthlySpendingForecastServiceProvider =

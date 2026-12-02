@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/sharing/models/sharing_models.dart';
+import 'package:kuanto_app/features/sharing/models/sharing_models.dart';
 
 void main() {
   group('SharingConnection', () {

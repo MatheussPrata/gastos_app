@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:gastos_app/core/router/app_router.dart';
-import 'package:gastos_app/features/categories/models/category_models.dart';
-import 'package:gastos_app/features/categories/provider/categories_provider.dart';
-import 'package:gastos_app/features/categories/utils/category_icons.dart';
+import 'package:kuanto_app/core/router/app_router.dart';
+import 'package:kuanto_app/features/categories/models/category_models.dart';
+import 'package:kuanto_app/features/categories/provider/categories_provider.dart';
+import 'package:kuanto_app/features/categories/utils/category_icons.dart';
 
 /// Gerenciamento de categorias separado por tipo (despesa/receita).
 class CategoriesPage extends ConsumerWidget {

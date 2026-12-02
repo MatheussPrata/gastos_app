@@ -6,14 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:gastos_app/core/api/dio_client.dart';
-import 'package:gastos_app/core/api/endpoints.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/core/storage/secure_storage_config.dart';
-import 'package:gastos_app/features/planning/models/planning_models.dart';
-import 'package:gastos_app/features/planning/repository/planning_repository.dart';
-import 'package:gastos_app/features/sharing/models/sharing_models.dart';
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/core/api/dio_client.dart';
+import 'package:kuanto_app/core/api/endpoints.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/core/storage/secure_storage_config.dart';
+import 'package:kuanto_app/features/planning/models/planning_models.dart';
+import 'package:kuanto_app/features/planning/repository/planning_repository.dart';
+import 'package:kuanto_app/features/sharing/models/sharing_models.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
 
 final sharingRepositoryProvider = Provider<SharingRepository>((ref) {
   return SharingRepository();

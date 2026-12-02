@@ -4,11 +4,11 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/core/notifications/local_notifications_client.dart';
-import 'package:gastos_app/features/credit_cards/utils/credit_card_cycle_helper.dart';
-import 'package:gastos_app/features/recurring/utils/recurring_dates.dart';
-import 'package:gastos_app/features/transactions/utils/reminder_schedule.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/core/notifications/local_notifications_client.dart';
+import 'package:kuanto_app/features/credit_cards/utils/credit_card_cycle_helper.dart';
+import 'package:kuanto_app/features/recurring/utils/recurring_dates.dart';
+import 'package:kuanto_app/features/transactions/utils/reminder_schedule.dart';
 
 /// Lembretes de vencimento agendados no proprio aparelho.
 ///

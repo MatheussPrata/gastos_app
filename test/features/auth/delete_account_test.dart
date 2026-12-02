@@ -3,9 +3,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:gastos_app/core/api/dio_client.dart';
-import 'package:gastos_app/core/api/endpoints.dart';
-import 'package:gastos_app/features/auth/repository/auth_repository.dart';
+import 'package:kuanto_app/core/api/dio_client.dart';
+import 'package:kuanto_app/core/api/endpoints.dart';
+import 'package:kuanto_app/features/auth/repository/auth_repository.dart';
 
 class _MockDio extends Mock implements Dio {}
 

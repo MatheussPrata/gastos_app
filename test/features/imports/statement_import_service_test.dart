@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/core/sync/sync_service.dart';
-import 'package:gastos_app/features/categories/models/category_models.dart' as cat;
-import 'package:gastos_app/features/imports/models/import_models.dart';
-import 'package:gastos_app/features/imports/services/statement_import_service.dart';
-import 'package:gastos_app/features/transactions/repository/transactions_repository.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/core/sync/sync_service.dart';
+import 'package:kuanto_app/features/categories/models/category_models.dart' as cat;
+import 'package:kuanto_app/features/imports/models/import_models.dart';
+import 'package:kuanto_app/features/imports/services/statement_import_service.dart';
+import 'package:kuanto_app/features/transactions/repository/transactions_repository.dart';
 import 'package:uuid/uuid.dart';
 
 class _FakeStorage extends Mock implements FlutterSecureStorage {}

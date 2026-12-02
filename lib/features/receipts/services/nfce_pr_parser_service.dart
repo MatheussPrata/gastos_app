@@ -2,9 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 import 'package:uuid/uuid.dart';
-import 'package:gastos_app/features/receipts/models/receipt_models.dart';
-import 'package:gastos_app/features/receipts/services/receipt_item_categorizer.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/receipts/models/receipt_models.dart';
+import 'package:kuanto_app/features/receipts/services/receipt_item_categorizer.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 
 class NfceParseException implements Exception {
   final String message;

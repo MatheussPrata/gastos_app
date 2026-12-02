@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/features/goals/repository/goals_repository.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/features/goals/repository/goals_repository.dart';
 
 final goalsProvider =
     StateNotifierProvider<GoalsNotifier, AsyncValue<List<db.Goal>>>((ref) {

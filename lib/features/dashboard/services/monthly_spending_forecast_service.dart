@@ -1,12 +1,12 @@
 import 'package:drift/drift.dart';
 
-import 'package:gastos_app/core/database/app_database.dart' as db;
-import 'package:gastos_app/features/credit_cards/repository/credit_cards_repository.dart';
-import 'package:gastos_app/features/dashboard/models/monthly_spending_forecast.dart';
-import 'package:gastos_app/features/planning/models/planning_models.dart';
-import 'package:gastos_app/features/planning/repository/planning_repository.dart';
-import 'package:gastos_app/features/recurring/models/recurring_models.dart';
-import 'package:gastos_app/features/recurring/repository/recurring_repository.dart';
+import 'package:kuanto_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/features/credit_cards/repository/credit_cards_repository.dart';
+import 'package:kuanto_app/features/dashboard/models/monthly_spending_forecast.dart';
+import 'package:kuanto_app/features/planning/models/planning_models.dart';
+import 'package:kuanto_app/features/planning/repository/planning_repository.dart';
+import 'package:kuanto_app/features/recurring/models/recurring_models.dart';
+import 'package:kuanto_app/features/recurring/repository/recurring_repository.dart';
 
 /// Pure, testable service that calculates how much can still be spent per day
 /// for a given month.

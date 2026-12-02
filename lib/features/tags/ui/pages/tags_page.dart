@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:gastos_app/core/router/app_router.dart';
-import 'package:gastos_app/core/utils/formatters.dart';
-import 'package:gastos_app/core/widgets/empty_state.dart';
-import 'package:gastos_app/features/tags/models/tag_models.dart';
-import 'package:gastos_app/features/tags/provider/tags_provider.dart';
-import 'package:gastos_app/features/tags/ui/widgets/tag_form_sheet.dart';
-import 'package:gastos_app/features/tags/utils/tag_icons.dart';
+import 'package:kuanto_app/core/router/app_router.dart';
+import 'package:kuanto_app/core/utils/formatters.dart';
+import 'package:kuanto_app/core/widgets/empty_state.dart';
+import 'package:kuanto_app/features/tags/models/tag_models.dart';
+import 'package:kuanto_app/features/tags/provider/tags_provider.dart';
+import 'package:kuanto_app/features/tags/ui/widgets/tag_form_sheet.dart';
+import 'package:kuanto_app/features/tags/utils/tag_icons.dart';
 
 /// Gerencia tags, centros de custo e viagens com resumo de gastos.
 class TagsPage extends ConsumerStatefulWidget {

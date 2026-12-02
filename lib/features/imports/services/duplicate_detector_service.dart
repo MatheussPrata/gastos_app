@@ -1,5 +1,5 @@
-import 'package:gastos_app/features/imports/models/import_models.dart';
-import 'package:gastos_app/features/transactions/models/transaction_models.dart';
+import 'package:kuanto_app/features/imports/models/import_models.dart';
+import 'package:kuanto_app/features/transactions/models/transaction_models.dart';
 
 /// Detects duplicates between imported transactions and existing database
 /// transactions, as well as duplicate installments within the same file.

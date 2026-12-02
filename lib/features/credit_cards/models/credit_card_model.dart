@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:gastos_app/core/database/app_database.dart' as db;
+import 'package:kuanto_app/core/database/app_database.dart' as db;
 
 /// Model for a credit card entity in the application.
 class CreditCardItem {

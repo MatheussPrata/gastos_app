@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:gastos_app/core/theme/app_theme.dart';
-import 'package:gastos_app/features/auth/provider/auth_provider.dart';
-import 'package:gastos_app/features/sharing/models/sharing_models.dart';
-import 'package:gastos_app/features/sharing/provider/sharing_provider.dart';
-import 'package:gastos_app/features/sharing/repository/sharing_repository.dart';
+import 'package:kuanto_app/core/theme/app_theme.dart';
+import 'package:kuanto_app/features/auth/provider/auth_provider.dart';
+import 'package:kuanto_app/features/sharing/models/sharing_models.dart';
+import 'package:kuanto_app/features/sharing/provider/sharing_provider.dart';
+import 'package:kuanto_app/features/sharing/repository/sharing_repository.dart';
 
 class SharingPage extends ConsumerStatefulWidget {
   const SharingPage({super.key});

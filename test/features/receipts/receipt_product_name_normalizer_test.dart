@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastos_app/features/receipts/services/receipt_product_name_normalizer.dart';
+import 'package:kuanto_app/features/receipts/services/receipt_product_name_normalizer.dart';
 
 void main() {
   group('ReceiptProductNameNormalizer', () {
