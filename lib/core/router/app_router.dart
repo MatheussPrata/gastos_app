@@ -28,6 +28,8 @@ import 'package:kuanto_app/features/imports/ui/pages/import_statement_page.dart'
 import 'package:kuanto_app/features/tags/ui/pages/tags_page.dart';
 import 'package:kuanto_app/features/transactions/ui/pages/transaction_form_page.dart';
 import 'package:kuanto_app/features/transactions/ui/pages/transactions_page.dart';
+import 'package:kuanto_app/features/vaults/ui/pages/vault_detail_page.dart';
+import 'package:kuanto_app/features/vaults/ui/pages/vaults_page.dart';
 
 /// Route names for type-safe navigation
 class RouteNames {
@@ -46,6 +48,7 @@ class RouteNames {
   static const String goals = '/goals';
   static const String monthlyWrapped = '/wrapped';
   static const String sharing = '/sharing';
+  static const String vaults = '/vaults';
   static const String notificationSettings = '/settings/notifications';
   static const String backup = '/settings/backup';
   static const String widgetsSettings = '/settings/widgets';
@@ -196,6 +199,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.sharing,
         builder: (context, state) => const SharingPage(),
+      ),
+      GoRoute(
+        path: RouteNames.vaults,
+        builder: (context, state) => const VaultsPage(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (context, state) {
+              final id = state.pathParameters['id'] ?? '';
+              return VaultDetailPage(vaultId: id);
+            },
+          ),
+        ],
       ),
       GoRoute(
         path: RouteNames.notificationSettings,

@@ -164,8 +164,9 @@ class SyncService {
     }
 
     final creditCards = await _db.select(_db.creditCards).get();
-    final unsyncedCreditCards =
-        creditCards.where((c) => !c.isSynced).toList(growable: false);
+    final unsyncedCreditCards = creditCards
+        .where((c) => !c.isSynced && !c.partnerSynced)
+        .toList(growable: false);
     if (unsyncedCreditCards.isNotEmpty) {
       payload['creditCards'] = [
         for (final c in unsyncedCreditCards)

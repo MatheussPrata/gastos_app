@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -110,12 +110,16 @@ class SharingRepository {
   Future<SharingConnection> updateSharing(
     SharingConnection connection, {
     bool? shareTransactions,
+    bool? shareIncomes,
+    bool? shareCards,
   }) async {
     try {
       final response = await _dioClient.dio.patch(
         '${ApiEndpoints.connections}/${connection.id}',
         data: {
           if (shareTransactions != null) 'shareTransactions': shareTransactions,
+          if (shareIncomes != null) 'shareIncomes': shareIncomes,
+          if (shareCards != null) 'shareCards': shareCards,
         },
       );
       final data = response.data is Map ? response.data['data'] : null;
@@ -186,12 +190,32 @@ class SharingRepository {
       final sharing =
           data['sharing'] is Map ? data['sharing'] as Map : const {};
       final shareTransactions = sharing['transactions'] as bool? ?? true;
+      final shareIncomes = sharing['incomes'] as bool? ?? true;
+      final shareCards = sharing['cards'] as bool? ?? true;
 
-      if (!shareTransactions) {
+      if (!shareTransactions && !shareIncomes) {
         await _removePartnerTransactions(connection.partnerUserId);
+      } else {
+        if (!shareTransactions) {
+          await _removePartnerTransactionsByType(
+            connection.partnerUserId,
+            isExpense: true,
+          );
+        }
+        if (!shareIncomes) {
+          await _removePartnerTransactionsByType(
+            connection.partnerUserId,
+            isExpense: false,
+          );
+        }
+      }
+      if (!shareCards) {
+        await _removePartnerCards(connection.partnerUserId);
+        await _removePartnerCardTransactions(connection.partnerUserId);
       }
 
       final transactions = data['transactions'] as List? ?? const [];
+      final creditCards = data['creditCards'] as List? ?? const [];
       final receipts = data['receipts'] as List? ?? const [];
 
       var pulledTransactions = 0;
@@ -202,6 +226,18 @@ class SharingRepository {
           connection.partnerUserId,
         );
         pulledTransactions++;
+      }
+
+      var pulledCards = 0;
+      if (shareCards) {
+        for (final item in creditCards) {
+          if (item is! Map) continue;
+          await _mergePartnerCreditCard(
+            Map<String, dynamic>.from(item),
+            connection.partnerUserId,
+          );
+          pulledCards++;
+        }
       }
 
       for (final item in receipts) {
@@ -224,7 +260,10 @@ class SharingRepository {
       return SharingSyncResult(
         partnerUsername: connection.partnerUsername,
         pulledTransactions: pulledTransactions,
+        pulledCards: pulledCards,
         shareTransactions: shareTransactions,
+        shareIncomes: shareIncomes,
+        shareCards: shareCards,
       );
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
@@ -397,6 +436,44 @@ class SharingRepository {
     });
   }
 
+  Future<void> _mergePartnerCreditCard(
+    Map<String, dynamic> json,
+    String partnerUserId,
+  ) async {
+    final id = json['id']?.toString();
+    if (id == null || id.isEmpty) return;
+
+    await _db.into(_db.creditCards).insertOnConflictUpdate(
+          db.CreditCardsCompanion(
+            id: Value(id),
+            name: Value(json['name']?.toString() ?? 'Cartão do parceiro'),
+            color: Value(
+              (json['color'] is num) ? (json['color'] as num).toInt() : 0,
+            ),
+            lastFourDigits: Value(json['lastFourDigits']?.toString() ?? ''),
+            brand: Value(json['brand']?.toString() ?? ''),
+            limitAmount: Value(_toDouble(json['limitAmount'])),
+            closingDay: Value(
+              (json['closingDay'] is num)
+                  ? (json['closingDay'] as num).toInt()
+                  : 1,
+            ),
+            dueDay: Value(
+              (json['dueDay'] is num) ? (json['dueDay'] as num).toInt() : 1,
+            ),
+            isActive: Value(json['isActive'] as bool? ?? true),
+            sortOrder: Value(
+              (json['sortOrder'] is num)
+                  ? (json['sortOrder'] as num).toInt()
+                  : 0,
+            ),
+            ownerId: Value(json['ownerId']?.toString() ?? partnerUserId),
+            partnerSynced: const Value(true),
+            isSynced: const Value(true),
+          ),
+        );
+  }
+
   Future<void> _cacheConnection(SharingConnection connection) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_cacheKey, jsonEncode(connection.toJson()));
@@ -405,12 +482,36 @@ class SharingRepository {
   Future<void> _cleanupPartnerData(SharingConnection connection) async {
     try {
       await _removePartnerTransactions(connection.partnerUserId);
+      await _removePartnerCards(connection.partnerUserId);
     } catch (_) {}
   }
 
   Future<void> _removePartnerTransactions(String partnerUserId) async {
     await (_db.delete(_db.transactions)
           ..where((t) => t.userId.equals(partnerUserId)))
+        .go();
+  }
+
+  Future<void> _removePartnerTransactionsByType(
+    String partnerUserId, {
+    required bool isExpense,
+  }) async {
+    await (_db.delete(_db.transactions)
+          ..where((t) =>
+              t.userId.equals(partnerUserId) & t.isExpense.equals(isExpense)))
+        .go();
+  }
+
+  Future<void> _removePartnerCardTransactions(String partnerUserId) async {
+    await (_db.delete(_db.transactions)
+          ..where((t) =>
+              t.userId.equals(partnerUserId) & t.creditCardId.isNotNull()))
+        .go();
+  }
+
+  Future<void> _removePartnerCards(String partnerUserId) async {
+    await (_db.delete(_db.creditCards)
+          ..where((c) => c.ownerId.equals(partnerUserId)))
         .go();
   }
 

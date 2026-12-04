@@ -25,6 +25,9 @@ class ApiEndpoints {
 
   // Partner connections (sharing between two devices/accounts)
   static const String connections = '/connections';
+
+  // Shared / personal savings vaults ("Cofres")
+  static const String vaults = '/vaults';
 }
 
 // Storage keys

@@ -210,6 +210,16 @@ class SettingsDrawer extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
+                    leading: const Icon(Icons.savings_outlined),
+                    title: const Text('Cofres do Casal'),
+                    subtitle: const Text(
+                      'Guardar juntos, % de cada um e prazo até a meta',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(RouteNames.vaults),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
                     leading: const Icon(Icons.auto_awesome),
                     title: const Text('Fechamento do mês'),
                     subtitle: const Text('Revise o resumo do mês que passou'),
