@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kuanto_app/features/credit_cards/provider/credit_cards_provider.dart';
 import 'package:kuanto_app/features/planning/provider/planning_provider.dart';
 import 'package:kuanto_app/features/planning/repository/planning_repository.dart';
 import 'package:kuanto_app/features/planning/services/notification_service.dart';
@@ -39,6 +40,7 @@ Future<SharingSyncResult> runSharingSync(WidgetRef ref) async {
   ref
     ..invalidate(monthTransactionsProvider)
     ..invalidate(transactionsListProvider)
+    ..invalidate(creditCardsProvider)
     ..invalidate(monthlyStatsProvider)
         ..invalidate(recentMonthlyStatsProvider)
     ..invalidate(categoryExpensesProvider)

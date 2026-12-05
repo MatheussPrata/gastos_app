@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import 'package:kuanto_app/core/router/app_router.dart';
 import 'package:kuanto_app/core/theme/app_theme.dart';
 import 'package:kuanto_app/features/auth/provider/auth_provider.dart';
 import 'package:kuanto_app/features/sharing/models/sharing_models.dart';
@@ -98,6 +100,8 @@ class _SharingPageState extends ConsumerState<SharingPage> {
 
   Future<void> _updateSharing({
     bool? shareTransactions,
+    bool? shareIncomes,
+    bool? shareCards,
   }) async {
     final connection = _connection;
     if (connection == null) return;
@@ -107,6 +111,8 @@ class _SharingPageState extends ConsumerState<SharingPage> {
       final updated = await ref.read(sharingRepositoryProvider).updateSharing(
             connection,
             shareTransactions: shareTransactions,
+            shareIncomes: shareIncomes,
+            shareCards: shareCards,
           );
       if (!mounted) return;
       setState(() => _connection = updated);
@@ -270,9 +276,30 @@ class _SharingPageState extends ConsumerState<SharingPage> {
           ),
         ),
       ),
+      const SizedBox(height: 16),
+      Card(
+        color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.45),
+        child: ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          leading: CircleAvatar(
+            backgroundColor: AppColors.primary,
+            child: const Icon(Icons.savings_outlined, color: Colors.white),
+          ),
+          title: const Text(
+            'Cofres do Casal',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          subtitle: const Text(
+            'Guardem dinheiro juntos, vejam % de cada um e o tempo até a meta',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(RouteNames.vaults),
+        ),
+      ),
       const SizedBox(height: 20),
       Text(
-        'O que voce compartilha',
+        'O que você compartilha',
         style: Theme.of(context)
             .textTheme
             .titleMedium
@@ -280,8 +307,8 @@ class _SharingPageState extends ConsumerState<SharingPage> {
       ),
       const SizedBox(height: 4),
       Text(
-        'Estas opcoes valem para os dados que saem deste dispositivo. '
-        'O que voce recebe depende das escolhas do seu parceiro.',
+        'Escolha exatamente o que sai deste dispositivo. '
+        'O que você recebe depende das escolhas do seu parceiro.',
         style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 8),
@@ -290,12 +317,30 @@ class _SharingPageState extends ConsumerState<SharingPage> {
           children: [
             SwitchListTile(
               secondary: const Icon(Icons.receipt_long_outlined),
-              title: const Text('Compartilhar gastos'),
-              subtitle: const Text('Lancamentos e despesas'),
+              title: const Text('Lançamentos (Despesas)'),
+              subtitle: const Text('Gastos, compras e cupons fiscais'),
               value: connection.shareTransactions,
               onChanged: _busy
                   ? null
                   : (value) => _updateSharing(shareTransactions: value),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              secondary: const Icon(Icons.trending_up_outlined),
+              title: const Text('Entradas (Receitas)'),
+              subtitle: const Text('Salários, recebimentos e rendas'),
+              value: connection.shareIncomes,
+              onChanged:
+                  _busy ? null : (value) => _updateSharing(shareIncomes: value),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              secondary: const Icon(Icons.credit_card_outlined),
+              title: const Text('Cartões de crédito'),
+              subtitle: const Text('Cartões, limites e compras no crédito'),
+              value: connection.shareCards,
+              onChanged:
+                  _busy ? null : (value) => _updateSharing(shareCards: value),
             ),
           ],
         ),

@@ -120,7 +120,23 @@ class _NotificationSettingsDialogState
                           await NotificationPermissionService.instance
                               .request();
                       if (!mounted) return;
-                      setState(() => _push = permissions.canNotify || value);
+                      if (!permissions.canNotify) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: const Text(
+                              'Permita as notificações nas configurações do aparelho.',
+                            ),
+                            action: SnackBarAction(
+                              label: 'Abrir',
+                              onPressed: () {
+                                NotificationPermissionService.instance
+                                    .openSystemSettings();
+                              },
+                            ),
+                          ),
+                        );
+                      }
+                      setState(() => _push = permissions.canNotify);
                     },
             ),
           ],

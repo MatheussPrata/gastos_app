@@ -47,12 +47,18 @@ class FakeSharingRepository extends SharingRepository {
   Future<SharingConnection> updateSharing(
     SharingConnection connection, {
     bool? shareTransactions,
+    bool? shareIncomes,
+    bool? shareCards,
   }) async {
     updateCalls.add({
       'shareTransactions': shareTransactions,
+      'shareIncomes': shareIncomes,
+      'shareCards': shareCards,
     });
     return this.connection = connection.copyWith(
       shareTransactions: shareTransactions,
+      shareIncomes: shareIncomes,
+      shareCards: shareCards,
     );
   }
 
@@ -139,22 +145,34 @@ void main() {
 
     expect(find.text('Maria'), findsOneWidget);
     expect(find.text('Dispositivos conectados'), findsOneWidget);
+    expect(find.text('Cofres do Casal'), findsOneWidget);
 
     final gastosSwitch = tester.widget<SwitchListTile>(
-      find.widgetWithText(SwitchListTile, 'Compartilhar gastos'),
+      find.widgetWithText(SwitchListTile, 'Lançamentos (Despesas)'),
     );
     expect(gastosSwitch.value, isTrue);
 
-    await tester.tap(find.text('Compartilhar gastos'));
+    await tester.ensureVisible(find.text('Lançamentos (Despesas)'));
+    await tester.tap(find.text('Lançamentos (Despesas)'));
     await tester.pumpAndSettle();
 
     expect(repository.updateCalls, hasLength(1));
     expect(repository.updateCalls.single['shareTransactions'], isFalse);
 
     final updatedSwitch = tester.widget<SwitchListTile>(
-      find.widgetWithText(SwitchListTile, 'Compartilhar gastos'),
+      find.widgetWithText(SwitchListTile, 'Lançamentos (Despesas)'),
     );
     expect(updatedSwitch.value, isFalse);
+
+    await tester.ensureVisible(find.text('Entradas (Receitas)'));
+    await tester.tap(find.text('Entradas (Receitas)'));
+    await tester.pumpAndSettle();
+    expect(repository.updateCalls.last['shareIncomes'], isFalse);
+
+    await tester.ensureVisible(find.text('Cartões de crédito'));
+    await tester.tap(find.text('Cartões de crédito'));
+    await tester.pumpAndSettle();
+    expect(repository.updateCalls.last['shareCards'], isFalse);
   });
 
   testWidgets('desconectar remove a conexao', (tester) async {
@@ -170,7 +188,11 @@ void main() {
     await tester.pumpWidget(_wrap(repository));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Desconectar'));
+    await tester.scrollUntilVisible(
+      find.text('Desconectar'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Desconectar'));
     await tester.pumpAndSettle();
@@ -200,10 +222,16 @@ void main() {
     await tester.pumpWidget(_wrap(repository));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Sincronizar agora'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sincronizar agora'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('2 gasto(s)'), findsOneWidget);
+    expect(find.textContaining('2 lançamento(s)'), findsOneWidget);
 
     // Deixa o snackbar expirar para nao sobrar timer pendente.
     await tester.pump(const Duration(seconds: 5));

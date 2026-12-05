@@ -7,6 +7,8 @@ class SharingConnection {
     required this.createdAt,
     this.lastSyncedAt,
     this.shareTransactions = true,
+    this.shareIncomes = true,
+    this.shareCards = true,
   });
 
   final String id;
@@ -15,8 +17,13 @@ class SharingConnection {
   final DateTime createdAt;
   final DateTime? lastSyncedAt;
 
-  /// O que EU compartilho com o parceiro.
+  /// O que EU compartilho com o parceiro:
+  /// - [shareTransactions]: lançamentos / despesas
+  /// - [shareIncomes]: entradas / receitas
+  /// - [shareCards]: cartões de crédito e compras no crédito
   final bool shareTransactions;
+  final bool shareIncomes;
+  final bool shareCards;
 
   factory SharingConnection.fromJson(Map<String, dynamic> json) {
     return SharingConnection(
@@ -26,12 +33,16 @@ class SharingConnection {
       createdAt: _parseDate(json['createdAt']) ?? DateTime.now(),
       lastSyncedAt: _parseDate(json['lastSyncedAt']),
       shareTransactions: json['shareTransactions'] as bool? ?? true,
+      shareIncomes: json['shareIncomes'] as bool? ?? true,
+      shareCards: json['shareCards'] as bool? ?? true,
     );
   }
 
   SharingConnection copyWith({
     DateTime? lastSyncedAt,
     bool? shareTransactions,
+    bool? shareIncomes,
+    bool? shareCards,
   }) {
     return SharingConnection(
       id: id,
@@ -40,6 +51,8 @@ class SharingConnection {
       createdAt: createdAt,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       shareTransactions: shareTransactions ?? this.shareTransactions,
+      shareIncomes: shareIncomes ?? this.shareIncomes,
+      shareCards: shareCards ?? this.shareCards,
     );
   }
 
@@ -50,6 +63,8 @@ class SharingConnection {
         'createdAt': createdAt.toIso8601String(),
         'lastSyncedAt': lastSyncedAt?.toIso8601String(),
         'shareTransactions': shareTransactions,
+        'shareIncomes': shareIncomes,
+        'shareCards': shareCards,
       };
 
   static DateTime? _parseDate(dynamic value) {
@@ -78,20 +93,29 @@ class SharingSyncResult {
   const SharingSyncResult({
     this.partnerUsername,
     this.pulledTransactions = 0,
+    this.pulledCards = 0,
     this.shareTransactions = true,
+    this.shareIncomes = true,
+    this.shareCards = true,
   });
 
   final String? partnerUsername;
   final int pulledTransactions;
+  final int pulledCards;
   final bool shareTransactions;
+  final bool shareIncomes;
+  final bool shareCards;
 
   bool get hasPartner => partnerUsername != null;
 
   String get summary {
     if (!hasPartner) return 'Nenhum parceiro conectado.';
     final parts = <String>[];
-    if (shareTransactions) {
-      parts.add('$pulledTransactions gasto(s)');
+    if (shareTransactions || shareIncomes) {
+      parts.add('$pulledTransactions lançamento(s)');
+    }
+    if (shareCards) {
+      parts.add('$pulledCards cartão(ões)');
     }
     if (parts.isEmpty) {
       return 'Seu parceiro não está compartilhando nenhum tipo de dado.';

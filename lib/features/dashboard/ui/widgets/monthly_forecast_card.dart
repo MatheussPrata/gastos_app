@@ -34,13 +34,24 @@ class MonthlyForecastCard extends ConsumerWidget {
   }
 }
 
-class _ForecastContent extends StatelessWidget {
+class _ForecastContent extends StatefulWidget {
   const _ForecastContent({required this.forecast});
 
   final MonthSpendingForecast forecast;
 
   @override
+  State<_ForecastContent> createState() => _ForecastContentState();
+}
+
+class _ForecastContentState extends State<_ForecastContent> {
+  bool _expanded = false;
+
+  String _formatSafe(double value) =>
+      CurrencyFormatter.format(value.isFinite ? value : 0.0);
+
+  @override
   Widget build(BuildContext context) {
+    final forecast = widget.forecast;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -53,102 +64,131 @@ class _ForecastContent extends StatelessWidget {
         : 'Quanto posso gastar por dia';
 
     final headlineValue = forecast.isPastMonth
-        ? CurrencyFormatter.format(forecast.availableForRestOfMonth)
-        : CurrencyFormatter.format(forecast.dailySafeLimit);
+        ? _formatSafe(forecast.availableForRestOfMonth)
+        : _formatSafe(forecast.dailySafeLimit);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              headlineValue,
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: accentColor,
-              ),
-            ),
-            const SizedBox(height: 6),
-            _buildSubtitle(colorScheme),
-          ],
-        ),
-        children: [
-          Divider(color: colorScheme.outlineVariant),
-          _DetailRow(
-            label: 'Receitas previstas',
-            value: forecast.expectedIncome,
-            colorScheme: colorScheme,
-            isIncome: true,
-          ),
-          _DetailRow(
-            label: 'Gastos (fora cartão)',
-            value: forecast.nonCardSpentSoFar,
-            colorScheme: colorScheme,
-          ),
-          if (forecast.openInvoicesTotal > 0)
-            _DetailRow(
-              label: 'Faturas abertas',
-              value: forecast.openInvoicesTotal,
-              colorScheme: colorScheme,
-              subItems: forecast.openInvoices
-                  .map(
-                    (i) => _SubItem(
-                      label: i.cardName,
-                      value: i.amount,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => setState(() => _expanded = !_expanded),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            headlineValue,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: accentColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        _buildSubtitle(colorScheme),
+                      ],
                     ),
-                  )
-                  .toList(),
-            ),
-          if (forecast.paidInvoicesTotal > 0)
-            _DetailRow(
-              label: 'Faturas pagas (não duplicadas)',
-              value: forecast.paidInvoicesTotal,
-              colorScheme: colorScheme,
-            ),
-          if (forecast.pendingRecurringExpenses > 0)
-            _DetailRow(
-              label: 'Recorrentes pendentes',
-              value: forecast.pendingRecurringExpenses,
-              colorScheme: colorScheme,
-            ),
-          if (forecast.reserveAmount > 0)
-            _DetailRow(
-              label: 'Meta / Reserva',
-              value: forecast.reserveAmount,
-              colorScheme: colorScheme,
-            ),
-          const SizedBox(height: 8),
-          _DetailRow(
-            label: 'Total comprometido',
-            value: forecast.totalCommitted,
-            colorScheme: colorScheme,
-            isTotal: true,
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    _expanded ? Icons.expand_less : Icons.expand_more,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+              if (_expanded) ...[
+                const SizedBox(height: 12),
+                Divider(color: colorScheme.outlineVariant),
+                const SizedBox(height: 8),
+                _DetailRow(
+                  label: 'Receitas previstas',
+                  value: forecast.expectedIncome,
+                  colorScheme: colorScheme,
+                  isIncome: true,
+                ),
+                _DetailRow(
+                  label: 'Gastos (fora cartão)',
+                  value: forecast.nonCardSpentSoFar,
+                  colorScheme: colorScheme,
+                ),
+                if (forecast.openInvoicesTotal > 0)
+                  _DetailRow(
+                    label: 'Faturas abertas',
+                    value: forecast.openInvoicesTotal,
+                    colorScheme: colorScheme,
+                    subItems: forecast.openInvoices
+                        .map(
+                          (i) => _SubItem(
+                            label: i.cardName,
+                            value: i.amount,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                if (forecast.paidInvoicesTotal > 0)
+                  _DetailRow(
+                    label: 'Faturas pagas (não duplicadas)',
+                    value: forecast.paidInvoicesTotal,
+                    colorScheme: colorScheme,
+                  ),
+                if (forecast.pendingRecurringExpenses > 0)
+                  _DetailRow(
+                    label: 'Recorrentes pendentes',
+                    value: forecast.pendingRecurringExpenses,
+                    colorScheme: colorScheme,
+                  ),
+                if (forecast.reserveAmount > 0)
+                  _DetailRow(
+                    label: 'Meta / Reserva',
+                    value: forecast.reserveAmount,
+                    colorScheme: colorScheme,
+                  ),
+                const SizedBox(height: 8),
+                _DetailRow(
+                  label: 'Total comprometido',
+                  value: forecast.totalCommitted,
+                  colorScheme: colorScheme,
+                  isTotal: true,
+                ),
+                _DetailRow(
+                  label: 'Disponível no mês',
+                  value: forecast.availableForRestOfMonth,
+                  colorScheme: colorScheme,
+                  isTotal: true,
+                ),
+              ],
+            ],
           ),
-          _DetailRow(
-            label: 'Disponível no mês',
-            value: forecast.availableForRestOfMonth,
-            colorScheme: colorScheme,
-            isTotal: true,
-          ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildSubtitle(ColorScheme colorScheme) {
+    final forecast = widget.forecast;
     if (forecast.isPastMonth) {
       return Text(
-        'Saldo final: ${CurrencyFormatter.format(forecast.availableForRestOfMonth)}',
+        'Saldo final: ${_formatSafe(forecast.availableForRestOfMonth)}',
         style: TextStyle(
           fontSize: 13,
           color: colorScheme.onSurfaceVariant,
@@ -161,7 +201,7 @@ class _ForecastContent extends StatelessWidget {
 
     if (forecast.isOverBudget || forecast.availableForRestOfMonth < 0) {
       return Text(
-        'Saldo livre: ${CurrencyFormatter.format(forecast.availableForRestOfMonth)} · $daysText',
+        'Saldo livre: ${_formatSafe(forecast.availableForRestOfMonth)} · $daysText',
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
@@ -171,7 +211,7 @@ class _ForecastContent extends StatelessWidget {
     }
 
     return Text(
-      'Saldo livre: ${CurrencyFormatter.format(forecast.availableForRestOfMonth)} · $daysText',
+      'Saldo livre: ${_formatSafe(forecast.availableForRestOfMonth)} · $daysText',
       style: TextStyle(
         fontSize: 13,
         color: colorScheme.onSurfaceVariant,
@@ -207,16 +247,19 @@ class _DetailRow extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: isTotal ? 14 : 13,
-                  fontWeight: isTotal ? FontWeight.w600 : FontWeight.normal,
-                  color: colorScheme.onSurface,
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: isTotal ? 14 : 13,
+                    fontWeight: isTotal ? FontWeight.w600 : FontWeight.normal,
+                    color: colorScheme.onSurface,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
-                CurrencyFormatter.format(value),
+                CurrencyFormatter.format(value.isFinite ? value : 0.0),
                 style: TextStyle(
                   fontSize: isTotal ? 14 : 13,
                   fontWeight: isTotal ? FontWeight.w600 : FontWeight.w500,

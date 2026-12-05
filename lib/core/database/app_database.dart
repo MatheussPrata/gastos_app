@@ -61,6 +61,9 @@ class CreditCards extends Table {
   IntColumn get dueDay => integer().withDefault(const Constant(1))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  TextColumn get ownerId => text().nullable()();
+  BoolColumn get partnerSynced =>
+      boolean().withDefault(const Constant(false))();
   BoolColumn get isSynced => boolean().withDefault(const Constant(false))();
 
   @override
@@ -359,7 +362,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -490,6 +493,10 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 17) {
             await _createIndexes();
+          }
+          if (from < 18) {
+            await m.addColumn(creditCards, creditCards.ownerId);
+            await m.addColumn(creditCards, creditCards.partnerSynced);
           }
         },
       );
